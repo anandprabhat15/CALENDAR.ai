@@ -12,8 +12,10 @@ import {
   myResponse,
   overlaps,
   parseClock,
+  planFocusBlocks,
   rankSlots,
 } from "../engine/index.js";
+import { FOCUS_MINUTES_PER_DAY, buildInsights, eventsByDay } from "../insights.js";
 import type { ProposalStore } from "../proposals.js";
 import type { CalendarProvider } from "../providers/CalendarProvider.js";
 
@@ -563,14 +565,138 @@ const proposeRsvp = defineTool({
   },
 });
 
+// ---------- Insights, focus time and bulk moves ----------
+
+const getInsights = defineTool({
+  name: "get_insights",
+  description:
+    "Where the user's time goes in the Monday–Sunday week containing a date: meeting vs focus vs free time per day, " +
+    "minutes by meeting type, back-to-back runs, deep-work blocks and the busiest day.",
+  status: "Crunching your week…",
+  schema: z.object({ week_of: date.describe("Any date in the week, YYYY-MM-DD") }),
+  async run(args, { provider, timeZone }) {
+    const day = DateTime.fromISO(args.week_of, { zone: timeZone });
+    if (!day.isValid) return { error: "Invalid date." };
+    return { insights: await buildInsights(provider, day) };
+  },
+});
+
+const proposeFocusBlocks = defineTool({
+  name: "propose_focus_blocks",
+  description:
+    "Prepare focus-time blocks so each working day between two dates (inclusive) reaches a daily focus target, " +
+    "in the earliest free time. Each block is a separate card the user confirms. Does NOT book anything.",
+  status: "Finding room for focus time…",
+  schema: z.object({
+    ...dateRange,
+    minutes_per_day: z.number().int().min(30).max(240).default(FOCUS_MINUTES_PER_DAY).describe("Daily focus target in minutes"),
+  }),
+  async run(args, ctx) {
+    const range = dayRange(args.start_date, args.end_date, ctx.timeZone);
+    if (!range.ok) return { error: range.error };
+    const start = DateTime.fromMillis(range.range.start, { zone: ctx.timeZone });
+    const days = Math.round((range.range.end - range.range.start) / 86_400_000);
+    const { dates, byDay } = await eventsByDay(ctx.provider, start, days);
+    const blocks = planFocusBlocks(byDay, dates, DEFAULT_WORKING_HOURS, ctx.now, {
+      targetMinutesPerDay: args.minutes_per_day,
+      minMinutes: Math.min(60, args.minutes_per_day),
+    });
+
+    const cards = [];
+    for (const block of blocks) {
+      const result = await planCreate(ctx, {
+        title: "Focus time",
+        start: DateTime.fromMillis(block.start, { zone: ctx.timeZone }),
+        minutes: (block.end - block.start) / 60_000,
+        people: [],
+        description: "Protected focus time, booked with CALENDAR.ai.",
+      });
+      if ("error" in result) continue;
+      ctx.onProposal(result);
+      cards.push(describeSpan(block.start, block.end, ctx.timeZone));
+    }
+    return {
+      proposed_blocks: cards,
+      note: cards.length === 0 ? "Every day already meets the target, or there's no free time long enough." : "Each block is a separate card; nothing is booked yet.",
+    };
+  },
+});
+
+const proposeMoveEvents = defineTool({
+  name: "propose_move_events",
+  description:
+    "Move several events at once (e.g. 'all my Friday 1:1s to Monday afternoon'). Finds a new time for each event in the " +
+    "range that suits everyone in it, without putting two moved events on top of each other, and prepares one card per " +
+    "move. Get the ids from list_events first. Does NOT change anything.",
+  status: "Planning the moves…",
+  schema: z.object({
+    event_ids: z.array(z.string().min(1)).min(1).max(10),
+    ...dateRange,
+    earliest: clock.optional().describe("Daily lower bound, e.g. '13:00' for 'afternoon'"),
+    latest: clock.optional().describe("Daily upper bound for the meeting to end"),
+  }),
+  async run(args, ctx) {
+    const { provider, timeZone, now } = ctx;
+    const days = dayRange(args.start_date, args.end_date, timeZone);
+    if (!days.ok) return { error: days.error };
+    const range = { start: Math.max(days.range.start, now.toMillis()), end: days.range.end };
+    if (range.end <= range.start) return { error: "That range is already in the past." };
+
+    const calendar = await provider.listEvents(toTimeRange(range));
+    const reserved: Interval[] = []; // new slots already given to earlier events in this batch
+    const moved = [];
+    const notMoved = [];
+    for (const id of args.event_ids) {
+      const event = await provider.getEvent(id);
+      if (!event) {
+        notMoved.push({ id, reason: "No event with that id." });
+        continue;
+      }
+      const original = { start: Date.parse(event.start), end: Date.parse(event.end) };
+      const people = event.attendees.filter((a) => !a.self);
+      const own = busyFromEvents(calendar.filter((e) => e.id !== event.id), provider.self.email);
+      const theirs = [...(await provider.getBusy(people.map((p) => p.email), toTimeRange(range))).values()]
+        .flat()
+        .filter((i) => !(i.start === original.start && i.end === original.end));
+      const minutes = (original.end - original.start) / 60_000;
+      const candidates = findFreeSlots({
+        range,
+        durationMinutes: minutes,
+        busy: [...own, ...theirs, ...reserved],
+        timeZone,
+        workingHours: DEFAULT_WORKING_HOURS,
+        earliest: args.earliest,
+        latest: args.latest,
+      });
+      const best = rankSlots(candidates, { timeZone, busy: [...own, ...reserved] })[0];
+      if (!best) {
+        notMoved.push({ id, title: event.title, reason: "No time in that range suits everyone in it." });
+        continue;
+      }
+      reserved.push(best);
+      const result = await planUpdate(ctx, event, { title: event.title, start: DateTime.fromMillis(best.start, { zone: timeZone }), minutes });
+      if ("error" in result) {
+        notMoved.push({ id, title: event.title, reason: result.error });
+        continue;
+      }
+      ctx.onProposal(result);
+      moved.push({ title: event.title, to: describeSpan(best.start, best.end, timeZone) });
+    }
+    return { proposed_moves: moved, not_moved: notMoved, note: "One card per move; nothing has changed yet." };
+  },
+});
+
 export const tools: Tool[] = [
   listEvents,
   findFreeSlotsTool,
   checkConflicts,
   dayBriefing,
   suggestConflictFixes,
+  getInsights,
   proposeCreate,
   proposeUpdate,
+  proposeMoveEvents,
   proposeDelete,
   proposeRsvp,
+  proposeFocusBlocks,
 ];

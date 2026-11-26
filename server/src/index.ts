@@ -8,6 +8,7 @@ import type {
   ChatStreamEvent,
   EventResponse,
   EventsResponse,
+  InsightsResponse,
   ProposalResponse,
   SessionInfo,
   SessionResponse,
@@ -18,6 +19,7 @@ import { DateTime, IANAZone } from "luxon";
 import { z } from "zod";
 import { ModelTimeoutError, runAgent } from "./agent/agent.js";
 import { buildBriefing } from "./briefing.js";
+import { buildInsights } from "./insights.js";
 import { config } from "./config.js";
 import { GOOGLE_SCOPES, oauthClient } from "./googleAuth.js";
 import { ProposalError } from "./proposals.js";
@@ -188,7 +190,17 @@ const requireWorkspace: express.RequestHandler = async (req, res, next) => {
   res.locals.workspace = workspaces.get(active);
   next();
 };
-app.use(["/api/events", "/api/chat", "/api/proposals", "/api/briefing"], requireWorkspace);
+app.use(["/api/events", "/api/chat", "/api/proposals", "/api/briefing", "/api/insights"], requireWorkspace);
+
+// Weekly insights for the week containing ?date= (default: this week). Plain code, no AI call.
+app.get("/api/insights", async (req, res) => {
+  const input = z.object({ timeZone, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).safeParse(req.query);
+  if (!input.success) return badRequest(res, input.error.issues[0]?.message ?? "Invalid request");
+  const now = DateTime.now().setZone(input.data.timeZone);
+  const day = input.data.date ? DateTime.fromISO(input.data.date, { zone: input.data.timeZone }) : now;
+  const body: InsightsResponse = { insights: await buildInsights(res.locals.workspace.provider, day) };
+  res.json(body);
+});
 
 // The daily briefing: computed from the calendar, no AI call, so it's instant and free.
 app.get("/api/briefing", async (req, res) => {

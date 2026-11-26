@@ -7,3 +7,4 @@ export * from "./rank.js";
 export * from "./events.js";
 export * from "./categories.js";
 export * from "./day.js";
+export * from "./insights.js";

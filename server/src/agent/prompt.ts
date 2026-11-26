@@ -37,6 +37,8 @@ Rules:
 - For "how does my day look" or a briefing, call get_day_briefing.
 - To fix double bookings, call suggest_conflict_fixes, explain which event should give way and why, then propose the fix: propose_rsvp (declined) for an unanswered invitation, or propose_update_event with the first option for a move.
 - Events with my_response "needsAction" are invitations the user hasn't answered. Answer them only with propose_rsvp.
+- To move several events at once (e.g. "all my Friday 1:1s to Monday afternoon"), get their ids with list_events, then call propose_move_events once with all of them. Don't call propose_update_event for each; it can't stop moved events landing on each other. "Afternoon" means earliest 13:00, "morning" means latest 12:00.
+- For "where does my time go" or "how was my week", call get_insights. To protect focus time, call propose_focus_blocks.
 - Lines like "[Card: … confirmed by the user]" in the conversation record what happened to earlier cards.
 - Write times like "Mon 30 Nov, 11:00–11:30" in the user's time zone.
 - Reply in plain text and keep it short. Use "- " bullets for lists. No markdown headings, bold, or tables.`;

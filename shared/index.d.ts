@@ -115,6 +115,31 @@ export interface BriefingResponse {
   briefing: Briefing;
 }
 
+// ---- Weekly insights (computed by code, no AI call) ----
+
+export type EventCategoryName = "team" | "oneOnOne" | "external" | "focus" | "interview";
+
+export interface Insights {
+  /** Monday of the week described, YYYY-MM-DD. */
+  weekStart: string;
+  days: { date: string; meetingMinutes: number; focusMinutes: number; freeMinutes: number; workingMinutes: number }[];
+  meetingCount: number;
+  meetingMinutes: number;
+  focusMinutes: number;
+  /** The weekly focus goal the focus tile is measured against. */
+  focusGoalMinutes: number;
+  freeMinutes: number;
+  workingMinutes: number;
+  byCategory: Record<EventCategoryName, number>;
+  backToBackRuns: number;
+  deepWorkBlocks: number;
+  busiestDay: string | null;
+}
+
+export interface InsightsResponse {
+  insights: Insights;
+}
+
 // ---- Proposals: every change the AI suggests waits for the user's confirmation ----
 
 export type ProposalAction = "create" | "update" | "delete" | "rsvp";
