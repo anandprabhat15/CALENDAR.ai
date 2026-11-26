@@ -85,7 +85,7 @@ export default function App() {
           </div>
         </section>
         <aside className="panel assistant-pane">
-          <ChatPanel onCalendarChange={() => setCalendarVersion((v) => v + 1)} />
+          <ChatPanel calendarVersion={calendarVersion} onCalendarChange={() => setCalendarVersion((v) => v + 1)} />
         </aside>
       </main>
     </div>

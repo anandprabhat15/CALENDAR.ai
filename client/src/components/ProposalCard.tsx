@@ -7,7 +7,10 @@ const heading: Record<Proposal["action"], string> = {
   create: "New event",
   update: "Change event",
   delete: "Remove event",
+  rsvp: "Reply to invitation",
 };
+
+const rsvpLabel = { accepted: "Accept", declined: "Decline", tentative: "Reply maybe" } as const;
 
 const outcome: Record<Exclude<Proposal["status"], "pending">, string> = {
   confirmed: "Done",
@@ -16,11 +19,10 @@ const outcome: Record<Exclude<Proposal["status"], "pending">, string> = {
   failed: "Couldn't save the change. Please try again.",
 };
 
-const confirmLabel: Record<Proposal["action"], string> = {
-  create: "Add to calendar",
-  update: "Apply change",
-  delete: "Remove",
-};
+function confirmLabel(p: Proposal): string {
+  if (p.action === "rsvp") return rsvpLabel[p.response ?? "accepted"];
+  return { create: "Add to calendar", update: "Apply change", delete: "Remove" }[p.action];
+}
 
 interface Props {
   proposal: Proposal;
@@ -66,7 +68,7 @@ export default function ProposalCard({ proposal, onChange }: Props) {
     });
   }
 
-  const editable = proposal.status === "pending" && proposal.action !== "delete";
+  const editable = proposal.status === "pending" && (proposal.action === "create" || proposal.action === "update");
 
   return (
     <div className={`proposal ${proposal.action} status-${proposal.status}`}>
@@ -142,7 +144,7 @@ export default function ProposalCard({ proposal, onChange }: Props) {
                 disabled={working}
                 onClick={() => void act(async () => onChange(await confirmProposal(proposal.id)))}
               >
-                {working ? "Saving…" : confirmLabel[proposal.action]}
+                {working ? "Saving…" : confirmLabel(proposal)}
               </button>
               {editable && (
                 <button type="button" disabled={working} onClick={() => setEditing(true)}>

@@ -12,6 +12,24 @@ export function formatSpan(start: string, end: string): string {
   return `${dayFormat.format(s)}, ${timeFormat.format(s)}–${timeFormat.format(e)}`;
 }
 
+/** "Tue 1 Dec" */
+export function formatDay(iso: string): string {
+  return dayFormat.format(new Date(iso));
+}
+
+/** "14:30" */
+export function formatTime(iso: string): string {
+  return timeFormat.format(new Date(iso));
+}
+
+/** 195 → "3h 15m" */
+export function formatMinutes(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = Math.round(total % 60);
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Value for <input type="date">: YYYY-MM-DD in local time. */

@@ -1,8 +1,10 @@
-import type { ChatMessage, Proposal, ProposalStatus } from "@calendar-ai/shared";
+import type { Briefing, ChatMessage, Proposal, ProposalStatus } from "@calendar-ai/shared";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { streamChat } from "../api";
-import { formatSpan } from "../format";
-import { SendIcon, SparkleIcon } from "./Icons";
+import { confirmProposal, fetchBriefing, streamChat } from "../api";
+import { browserTimeZone, formatSpan } from "../format";
+import { useSpeechInput } from "../useSpeechInput";
+import BriefingCard from "./BriefingCard";
+import { MicIcon, SendIcon, SparkleIcon } from "./Icons";
 import ProposalCard from "./ProposalCard";
 
 interface UiMessage extends ChatMessage {
@@ -23,15 +25,18 @@ const outcomeNote: Record<ProposalStatus, string> = {
 // The AI only sees text history, so each card's outcome is written into it. That way the
 // assistant knows on the next turn whether its proposal was actually confirmed.
 function historyText(message: UiMessage): string {
-  const notes = (message.proposals ?? []).map(
-    (p) => `[Card: ${p.action} "${p.title}" ${formatSpan(p.start, p.end)} (${outcomeNote[p.status]})]`,
-  );
+  const notes = (message.proposals ?? []).map((p) => {
+    const action = p.action === "rsvp" ? `rsvp ${p.response}` : p.action;
+    return `[Card: ${action} "${p.title}" ${formatSpan(p.start, p.end)} (${outcomeNote[p.status]})]`;
+  });
   return [message.text, ...notes].filter(Boolean).join("\n");
 }
 
 interface Props {
   /** Called after a confirmed change, so the calendar can reload. */
   onCalendarChange: () => void;
+  /** Changes whenever the calendar changes (any source), so the briefing can refresh. */
+  calendarVersion: number;
 }
 
 const suggestions = [
@@ -40,15 +45,24 @@ const suggestions = [
   "Do I have any conflicts this week?",
 ];
 
-const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const timeZone = browserTimeZone;
 
-export default function ChatPanel({ onCalendarChange }: Props) {
+export default function ChatPanel({ onCalendarChange, calendarVersion }: Props) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const speech = useSpeechInput(setDraft);
+
+  // The briefing is cheap (no AI call), so it simply reloads whenever the calendar changes.
+  useEffect(() => {
+    fetchBriefing(timeZone)
+      .then(setBriefing)
+      .catch(() => setBriefing(null));
+  }, [calendarVersion]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -72,6 +86,18 @@ export default function ChatPanel({ onCalendarChange }: Props) {
       ),
     );
     if (updated.status === "confirmed") onCalendarChange();
+  }
+
+  // For replies with several cards (e.g. moving all Friday 1:1s): confirm each in turn. Each
+  // confirm is still its own idempotent request, so a retry can't apply anything twice.
+  async function confirmAll(proposals: Proposal[]) {
+    for (const p of proposals) {
+      try {
+        updateProposal(await confirmProposal(p.id));
+      } catch {
+        // The card itself shows its state; carry on with the rest.
+      }
+    }
   }
 
   async function send(text: string) {
@@ -141,6 +167,7 @@ export default function ChatPanel({ onCalendarChange }: Props) {
       <div className="chat-log">
         {messages.length === 0 && (
           <div className="chat-empty">
+            {briefing && <BriefingCard briefing={briefing} onAsk={(q) => void send(q)} />}
             <p className="chat-welcome">How can I help with your week?</p>
             <p className="muted">Ask about your schedule, find time with people, or spot clashes.</p>
             {suggestions.map((s) => (
@@ -150,12 +177,20 @@ export default function ChatPanel({ onCalendarChange }: Props) {
             ))}
           </div>
         )}
-        {messages.map((m, i) => (
-          <div key={i} className={`turn ${m.role}`}>
-            {m.text && <div className={`bubble ${m.role}${m.error ? " error" : ""}`}>{m.text}</div>}
-            {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} onChange={updateProposal} />)}
-          </div>
-        ))}
+        {messages.map((m, i) => {
+          const pending = m.proposals?.filter((p) => p.status === "pending") ?? [];
+          return (
+            <div key={i} className={`turn ${m.role}`}>
+              {m.text && <div className={`bubble ${m.role}${m.error ? " error" : ""}`}>{m.text}</div>}
+              {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} onChange={updateProposal} />)}
+              {pending.length > 1 && (
+                <button type="button" className="confirm-all" onClick={() => void confirmAll(pending)}>
+                  Confirm all {pending.length}
+                </button>
+              )}
+            </div>
+          );
+        })}
         {status && (
           <div className="chat-status">
             <span className="typing" aria-hidden="true">
@@ -177,6 +212,17 @@ export default function ChatPanel({ onCalendarChange }: Props) {
           rows={2}
           maxLength={4000}
         />
+        {speech.supported && (
+          <button
+            type="button"
+            className={`mic${speech.listening ? " listening" : ""}`}
+            onClick={speech.listening ? speech.stop : speech.start}
+            aria-label={speech.listening ? "Stop listening" : "Speak your request"}
+            title={speech.error ?? (speech.listening ? "Listening… click to stop" : "Speak your request")}
+          >
+            <MicIcon />
+          </button>
+        )}
         <button type="submit" disabled={busy || !draft.trim()} aria-label="Send">
           <SendIcon />
         </button>

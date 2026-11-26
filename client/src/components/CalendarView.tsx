@@ -22,7 +22,8 @@ function toEventInput(event: CalendarEvent): EventInput {
     title: event.title,
     start: event.start,
     end: event.end,
-    classNames: [`ev-${eventKind(event)}`],
+    // Unanswered invitations are drawn outlined, as in Google Calendar.
+    classNames: [`ev-${eventKind(event)}`, ...(event.attendees.find((a) => a.self)?.responseStatus === "needsAction" ? ["ev-invite"] : [])],
     extendedProps: { event },
   };
 }

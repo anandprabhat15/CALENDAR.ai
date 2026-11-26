@@ -1,5 +1,7 @@
 import type {
   ApiError,
+  Briefing,
+  BriefingResponse,
   CalendarEvent,
   ChatRequest,
   ChatStreamEvent,
@@ -50,6 +52,13 @@ export function startDemo(timeZone: string): Promise<SessionResponse> {
 
 export async function signOut(): Promise<void> {
   await request("/api/session/logout", { method: "POST" });
+}
+
+// ---- Briefing
+
+export async function fetchBriefing(timeZone: string): Promise<Briefing> {
+  const params = new URLSearchParams({ timeZone });
+  return (await getJson<BriefingResponse>(`/api/briefing?${params}`)).briefing;
 }
 
 // ---- Calendar
