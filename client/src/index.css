@@ -1,0 +1,947 @@
+/* ---------- Theme ---------- */
+
+:root {
+  --bg: #0b0f17;
+  --surface: #111725;
+  --surface-2: #171f30;
+  --surface-3: #1e2840;
+  --border: #232d42;
+  --border-strong: #2f3b56;
+  --text: #e7eaf2;
+  --muted: #8a94a8;
+  --faint: #5d677c;
+  --accent: #7c6cff;
+  --accent-2: #4f8cff;
+  --gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --danger: #ff6b81;
+  --radius: 14px;
+
+  /* Event categories */
+  --team: #4f8cff;
+  --oneOnOne: #2dd4bf;
+  --external: #f5a524;
+  --focus: #a78bfa;
+  --interview: #f472b6;
+
+  color-scheme: dark;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 500px at 0% -10%, rgba(124, 108, 255, 0.14), transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, rgba(79, 140, 255, 0.1), transparent 60%),
+    var(--bg);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--gradient);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(124, 108, 255, 0.35);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.brand-ai {
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pill {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+
+.panel {
+  background: rgba(17, 23, 37, 0.85);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.calendar-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 8px;
+}
+
+.calendar-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.assistant-pane {
+  width: 380px;
+  display: flex;
+  min-height: 0;
+}
+
+/* ---------- Legend ---------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--k);
+}
+
+/* Each category sets --k; the legend and events both read it. */
+.ev-team { --k: var(--team); }
+.ev-oneOnOne { --k: var(--oneOnOne); }
+.ev-external { --k: var(--external); }
+.ev-focus { --k: var(--focus); }
+.ev-interview { --k: var(--interview); }
+
+/* ---------- FullCalendar (dark) ---------- */
+
+.fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--surface-2);
+  --fc-today-bg-color: rgba(124, 108, 255, 0.06);
+  --fc-now-indicator-color: var(--danger);
+  --fc-button-text-color: var(--text);
+  --fc-button-bg-color: var(--surface-2);
+  --fc-button-border-color: var(--border-strong);
+  --fc-button-hover-bg-color: var(--surface-3);
+  --fc-button-hover-border-color: var(--border-strong);
+  --fc-button-active-bg-color: var(--accent);
+  --fc-button-active-border-color: var(--accent);
+  --fc-event-border-color: transparent;
+  font-size: 13px;
+}
+
+.fc .fc-toolbar.fc-header-toolbar {
+  margin-bottom: 12px;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fc .fc-button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none !important;
+}
+
+.fc .fc-button-group > .fc-button:not(:first-child) {
+  margin-left: -1px;
+}
+
+.fc .fc-toolbar-chunk:last-child {
+  display: flex;
+  gap: 8px;
+}
+
+.fc .fc-button .fc-icon {
+  font-size: 1.1em;
+}
+
+.fc-theme-standard .fc-scrollgrid {
+  border: none;
+}
+
+.fc-theme-standard th {
+  border-color: transparent;
+}
+
+.fc .fc-col-header-cell {
+  padding: 4px 0 10px;
+}
+
+.day-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.day-name {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.day-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--text);
+}
+
+.day-header.today .day-name {
+  color: var(--accent);
+}
+
+.day-header.today .day-number {
+  background: var(--gradient);
+  color: #fff;
+  font-weight: 600;
+}
+
+.fc .fc-timegrid-slot {
+  height: 2.4em;
+}
+
+.fc .fc-timegrid-slot-minor {
+  border-top-style: dashed;
+  border-top-color: rgba(35, 45, 66, 0.5);
+}
+
+.fc .fc-timegrid-slot-label-cushion {
+  font-size: 11px;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+
+.fc .fc-timegrid-now-indicator-arrow {
+  border-color: var(--danger);
+  border-bottom-color: transparent;
+  border-top-color: transparent;
+}
+
+/* Events: a solid tint of the category colour with a bright left edge. */
+.fc .fc-timegrid-event {
+  border: none;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--k, var(--team)) 22%, var(--surface));
+  border-left: 3px solid var(--k, var(--team));
+  box-shadow: 0 0 0 1px var(--surface);
+  transition: filter 0.15s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+
+/* Dragging, resizing and selecting */
+.fc .fc-timegrid-event.fc-event-dragging,
+.fc .fc-timegrid-event.fc-event-resizing {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.fc .fc-timegrid-event.fc-event-mirror {
+  --k: var(--accent);
+  opacity: 0.9;
+}
+
+.fc .fc-highlight {
+  background: rgba(124, 108, 255, 0.18);
+}
+
+.fc .fc-event-resizer-end {
+  height: 8px;
+}
+
+.fc .fc-timegrid-event:hover {
+  filter: brightness(1.2);
+}
+
+.fc .fc-timegrid-event .fc-event-main {
+  padding: 4px 6px;
+  color: var(--text);
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  line-height: 1.3;
+}
+
+.event.compact {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.event-title {
+  font-weight: 600;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-meta {
+  font-size: 11px;
+  color: color-mix(in srgb, var(--k, var(--team)) 45%, var(--text));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Chat ---------- */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  gap: 14px;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--gradient);
+  color: #fff;
+}
+
+.chat-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chat-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.chat-welcome {
+  font-size: 16px !important;
+  font-weight: 600;
+}
+
+.chat-empty .muted {
+  margin-bottom: 6px;
+}
+
+.suggestion {
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.suggestion:hover {
+  border-color: var(--accent);
+  background: var(--surface-3);
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.turn.user {
+  align-items: flex-end;
+}
+
+.turn.model {
+  align-items: flex-start;
+}
+
+/* ---------- Proposal cards ---------- */
+
+.proposal {
+  --edge: var(--accent);
+  width: 92%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.proposal.update {
+  --edge: var(--external);
+}
+
+.proposal.delete {
+  --edge: var(--danger);
+}
+
+.proposal-heading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--edge);
+}
+
+.proposal-title {
+  margin: 2px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.proposal-row {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.proposal-row.when {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.proposal-row.previous {
+  text-decoration: line-through;
+}
+
+.proposal-row .arrow {
+  color: var(--edge);
+}
+
+.proposal-warnings {
+  margin: 8px 0 0;
+  padding: 8px 10px 8px 26px;
+  border-radius: 8px;
+  background: rgba(245, 165, 36, 0.1);
+  color: #f7c46c;
+  font-size: 12.5px;
+}
+
+.proposal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.proposal-actions button {
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.proposal-actions button.primary {
+  border-color: transparent;
+  background: var(--gradient);
+  color: #fff;
+}
+
+.proposal.delete .proposal-actions button.primary {
+  background: var(--danger);
+}
+
+.proposal-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.proposal-outcome {
+  margin-top: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.proposal.status-confirmed .proposal-outcome {
+  color: var(--oneOnOne);
+}
+
+.proposal.status-confirmed .proposal-outcome::before {
+  content: "✓ ";
+}
+
+.proposal.status-failed .proposal-outcome,
+.proposal-error {
+  color: var(--danger);
+}
+
+.proposal-error {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.proposal.status-cancelled,
+.proposal.status-expired {
+  opacity: 0.6;
+}
+
+.bubble {
+  max-width: 90%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  font-size: 13.5px;
+}
+
+.bubble.user {
+  align-self: flex-end;
+  background: var(--gradient);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.bubble.model {
+  align-self: flex-start;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+.bubble.error {
+  border-color: rgba(255, 107, 129, 0.4);
+  background: rgba(255, 107, 129, 0.1);
+  color: #ffb3bf;
+}
+
+.chat-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.typing {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.typing span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bounce 1.2s infinite ease-in-out;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+.chat-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+  transition: border-color 0.15s ease;
+}
+
+.chat-input:focus-within {
+  border-color: var(--accent);
+}
+
+.chat-input textarea {
+  flex: 1;
+  resize: none;
+  padding: 6px 8px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.chat-input textarea::placeholder {
+  color: var(--faint);
+}
+
+.chat-input button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 9px;
+  background: var(--gradient);
+  color: #fff;
+  cursor: pointer;
+}
+
+.chat-input button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Forms (dialog and card editing) ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field > span {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field.grow {
+  flex: 1;
+}
+
+.field.narrow {
+  width: 76px;
+}
+
+.field-row {
+  display: flex;
+  gap: 10px;
+}
+
+.field input,
+.field textarea,
+.dialog-title,
+.proposal-edit-title {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  color-scheme: dark;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus,
+.dialog-title:focus,
+.proposal-edit-title:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ---------- Event dialog ---------- */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(5, 8, 14, 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(480px, 100%);
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.dialog-heading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dialog-title {
+  font-size: 18px;
+  font-weight: 600;
+  padding: 10px 12px;
+}
+
+.guest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guest {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 12.5px;
+}
+
+.dialog-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog-actions .spacer {
+  flex: 1;
+}
+
+.dialog-actions button,
+.delete-confirm button {
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dialog-actions button.primary {
+  border-color: transparent;
+  background: var(--gradient);
+  color: #fff;
+}
+
+.dialog-actions button.ghost-danger {
+  border-color: transparent;
+  color: var(--danger);
+}
+
+.delete-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.delete-confirm button.danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+
+.dialog button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------- Card editing ---------- */
+
+.proposal-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.proposal-edit .field-row {
+  flex-wrap: wrap;
+}
+
+/* The card is narrow: give the date its own row, start and length share the next. */
+.proposal-edit .field.grow {
+  flex-basis: 100%;
+}
+
+.proposal-edit .field:not(.grow):not(.narrow) {
+  flex: 1;
+}
+
+.proposal-edit-title {
+  font-weight: 600;
+}
+
+/* ---------- Toast ---------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 107, 129, 0.4);
+  border-radius: 10px;
+  background: #2a1520;
+  color: #ffb3bf;
+  font-size: 13px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Scrollbars ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 900px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .app-main {
+    flex-direction: column;
+  }
+
+  .calendar-pane {
+    height: 75vh;
+  }
+
+  .assistant-pane {
+    width: auto;
+    height: 70vh;
+  }
+}
