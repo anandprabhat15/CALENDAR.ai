@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,10 +15,21 @@ function num(name: string, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+const isProduction = process.env.NODE_ENV === "production";
+
+/** Encrypts the session cookie. Required in production; a throwaway one is fine in development. */
+function sessionSecret(): string {
+  const secret = process.env.SESSION_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
+  if (isProduction) throw new Error("SESSION_SECRET must be set to at least 32 characters in production.");
+  console.warn("SESSION_SECRET is not set: using a random one, so sessions end when the server restarts.");
+  return randomBytes(32).toString("hex");
+}
+
 export const config = {
   port: num("PORT", 3001),
-  // Time zone the demo week is laid out in. Defaults to the machine's own zone.
-  demoTimeZone: process.env.DEMO_TIME_ZONE ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+  isProduction,
+  sessionSecret: sessionSecret(),
   // Longest range one events request may ask for, so a client can't ask for years of data.
   maxRangeDays: 62,
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || undefined,

@@ -45,6 +45,21 @@ export interface ApiError {
   error: string;
 }
 
+// ---- Session ----
+
+export interface SessionInfo {
+  mode: "demo" | "google";
+  user: { name: string; email: string };
+  timeZone: string;
+}
+
+export interface SessionResponse {
+  /** null when the visitor hasn't started the demo or signed in. */
+  session: SessionInfo | null;
+  /** Whether "Sign in with Google" is set up on this server. */
+  googleEnabled: boolean;
+}
+
 // ---- AI chat ----
 
 export type ChatRole = "user" | "model";
