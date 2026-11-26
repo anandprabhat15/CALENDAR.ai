@@ -8,14 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a standalone repo. It shares no code with shareX or any other project in `d:\CLAUDE\PROJECTS`.
 
-**Status: Phase 4 built** (sessions, Google sign-in and `GoogleCalendarProvider`). A live sign-in test is still pending: the owner has to put `GOOGLE_CLIENT_SECRET` in `.env` (the first secret was pasted in chat and should be rotated). Built so far:
-- workspaces, demo calendar, dark week grid, scheduling engine
-- Gemini agent with streaming chat and model fallback
-- propose → confirm bookings, with editable proposal cards
-- click, drag, resize and select-to-create in the grid
-- welcome screen, encrypted session cookie, one demo calendar per visitor in their own time zone
+**Status: all planned phases (0–8) are built.** Still open:
+- a live Google sign-in test by the owner (the secret is now in `.env`)
+- deploying to Render, which needs the owner's Render login
 
-Tested live against Gemini and in the browser. The full plan (features, architecture, stack with reasons, phases, gotchas) is in [docs/PLAN.md](docs/PLAN.md). Update this file as each phase lands.
+The deliverables are the app and [docs/THOUGHT_PROCESS.md](docs/THOUGHT_PROCESS.md), written for the assignment reviewers. Keep that document consistent with the code (test count, features, limitations). The original plan is in [docs/PLAN.md](docs/PLAN.md). The README's roadmap lists what's next: an AI eval suite, a preferences screen, all-day events, meeting prep.
 
 ## Commands
 
@@ -116,6 +113,26 @@ Run a single test by name with `npm test -w server -- -t "daylight saving"`, or 
   - Writes use `sendUpdates: "all"`, so **confirming a card emails real invitations** (inserts with no guests use "none").
   - Errors with 401 or `invalid_grant` become `CalendarAuthError`. The Express error handler then ends the session and returns 401, so the client goes back to the welcome screen.
   - It's tested against a fake API in `server/test/google.test.ts`.
+- **Briefing and insights need no AI call** ([briefing.ts](server/src/briefing.ts), [insights.ts](server/src/insights.ts), engine `day.ts` and `insights.ts`). They stay instant and free, and they keep working when Gemini is down.
+  - `analyzeDay` computes meetings, free blocks, back-to-back streaks (3+ meetings with gaps of 5 min or less), agenda-less meetings (group meetings over 15 min) and pending invites.
+  - `briefingDay` picks today, or the next working day once today's hours are over.
+  - `categorize()` in `engine/categories.ts` mirrors the client's `eventKind()`. Change both together.
+  - The client's briefing buttons send prompts that **name the exact items and dates**. "This week" alone made Gemini skip next week's clash.
+- **More AI tools:**
+  - `suggest_conflict_fixes` (`moveCost`): an unanswered invite gets declined first, then the meeting with the fewest people moves. External meetings are kept.
+  - `propose_rsvp` uses provider `respond()`. In Google mode it patches the attendee entry with `sendUpdates: "none"`.
+  - `get_insights`.
+  - `propose_focus_blocks` uses `planFocusBlocks`: the earliest fitting block per day, on the :00/:30 grid, at least 60 and at most 120 min.
+  - `propose_move_events` handles bulk moves. It reserves each chosen slot, so moved events can't collide. That's why the prompt says to use it rather than repeated `propose_update_event` calls.
+- **Demo data:** two pending invitations. This Thursday's all-hands, and next Tuesday's "Partner sync: Acme" which clashes with Sprint planning. Seeds use `weeks: "this" | "next" | "both"`. Hand-worked test expectations depend on the seed times, so re-run tests after editing seeds.
+- **Rate limits** ([rateLimit.ts](server/src/rateLimit.ts), fixed window, in memory):
+  - chat: per session and per IP
+  - writes: per session, for non-GET requests under `/api/events` and `/api/proposals`
+  - demo starts: per IP
+  - a `MAX_WORKSPACES` cap
+  - Limits return 429 with `Retry-After`, and they're configurable via env (see README).
+- **Charts and colours:** the category colours are the dataviz reference palette's dark-mode steps, validated (lightness band 0.48–0.67, colour-blind separation, contrast). Re-run the dataviz `validate_palette.js` before changing them. Don't stack the team and focus colours next to each other: they fail the normal-vision floor. Event text uses neutral ink, not the category colour.
+- **Deploy:** [render.yaml](render.yaml) defines one free web service with `NODE_ENV=production` and a Render-generated `SESSION_SECRET`. The API keys are `sync: false`, entered in the dashboard. A deployed URL needs its own redirect URI in the OAuth client. A local production run was verified on port 3099 (Secure, HttpOnly, SameSite=Lax cookie).
 - **API inputs are validated with zod** at the route (see the `/api/events` query schema), and errors come back as `{ error }` (`ApiError` in shared).
 - In production Express serves the built client, so there's one process and one origin.
 
