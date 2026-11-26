@@ -106,7 +106,8 @@ Run a single test by name with `npm test -w server -- -t "daylight saving"`, or 
 - Use Conventional Commits with a scope, e.g. `feat(server): …`, `feat(client): …`, `fix(agent): …`, `test: …`, `docs: …`. Explain in the body why the change was made, not only what changed.
 - No Claude co-author line in commits.
 - Before committing, check that `.env` is still ignored and that no API key text appears in staged files.
-- There's no remote yet. Pushing (and creating a GitHub repo) needs the owner's go-ahead.
+- Remote: `origin` = github.com/anandprabhat15/CALENDAR.ai, a **public** repo created 2026-11-26. Anything pushed is world-readable, so scan staged changes for secrets first. Push when the owner asks.
+- Push over SSH from Git Bash with `GIT_SSH_COMMAND="ssh -i /c/Users/Asus/.ssh/id_ed25519 -o IdentitiesOnly=yes" git push`.
 
 ## Working with the owner
 
