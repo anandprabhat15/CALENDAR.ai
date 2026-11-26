@@ -23,6 +23,7 @@ import { buildInsights } from "./insights.js";
 import { config } from "./config.js";
 import { GOOGLE_SCOPES, oauthClient } from "./googleAuth.js";
 import { ProposalError } from "./proposals.js";
+import { RateLimiter } from "./rateLimit.js";
 import { CalendarAuthError } from "./providers/GoogleCalendarProvider.js";
 import { type SessionData, getSession } from "./session.js";
 import { type Workspace, type WorkspaceSession, Workspaces } from "./workspaces.js";
@@ -32,6 +33,8 @@ declare global {
     interface Locals {
       /** Set by requireWorkspace: the signed-in visitor's calendar and proposals. */
       workspace: Workspace;
+      /** Set by requireWorkspace: the session's id, used as the rate-limit key. */
+      sessionId: string;
     }
   }
 }
@@ -56,6 +59,21 @@ const eventsQuery = z
 function badRequest(res: express.Response, error: string) {
   const body: ApiError = { error };
   res.status(400).json(body);
+}
+
+// ---- Rate limits: protect the Gemini quota and server memory on a public demo.
+const TEN_MINUTES = 10 * 60_000;
+const chatPerSession = new RateLimiter(config.chatPerSessionPer10Min, TEN_MINUTES);
+const chatPerIp = new RateLimiter(config.chatPerIpPer10Min, TEN_MINUTES);
+const writesPerSession = new RateLimiter(config.writesPerSessionPerMin, 60_000);
+const demoStartsPerIp = new RateLimiter(config.demoStartsPerIpPerMin, 60_000);
+setInterval(() => [chatPerSession, chatPerIp, writesPerSession, demoStartsPerIp].forEach((l) => l.prune()), 60_000).unref();
+
+const clientIp = (req: express.Request) => req.ip ?? "unknown";
+
+function tooMany(res: express.Response, limiter: RateLimiter, key: string, error: string) {
+  res.setHeader("Retry-After", String(limiter.retryAfter(key)));
+  res.status(429).json({ error } satisfies ApiError);
 }
 
 const app = express();
@@ -92,6 +110,13 @@ app.get("/api/session", async (req, res) => {
 app.post("/api/session/demo", async (req, res) => {
   const input = z.object({ timeZone }).safeParse(req.body);
   if (!input.success) return badRequest(res, input.error.issues[0]?.message ?? "Invalid request");
+  if (!demoStartsPerIp.allow(clientIp(req))) {
+    return tooMany(res, demoStartsPerIp, clientIp(req), "Too many new demos from this network. Try again in a minute.");
+  }
+  if (workspaces.size >= config.maxWorkspaces) {
+    res.status(503).json({ error: "The demo is very busy right now. Please try again in a few minutes." } satisfies ApiError);
+    return;
+  }
   const session = await getSession(req, res);
   if (session.id) workspaces.drop(session.id);
   session.id = randomUUID();
@@ -188,9 +213,16 @@ const requireWorkspace: express.RequestHandler = async (req, res, next) => {
     return;
   }
   res.locals.workspace = workspaces.get(active);
+  res.locals.sessionId = active.id;
   next();
 };
 app.use(["/api/events", "/api/chat", "/api/proposals", "/api/briefing", "/api/insights"], requireWorkspace);
+
+// Calendar changes (the user's own edits and confirmed cards) are limited per session.
+app.use(["/api/events", "/api/proposals"], (req, res, next) => {
+  if (req.method === "GET" || writesPerSession.allow(res.locals.sessionId)) return next();
+  tooMany(res, writesPerSession, res.locals.sessionId, "That's a lot of changes at once. Please wait a moment.");
+});
 
 // Weekly insights for the week containing ?date= (default: this week). Plain code, no AI call.
 app.get("/api/insights", async (req, res) => {
@@ -297,6 +329,14 @@ function describeAiError(err: unknown): string {
 app.post("/api/chat", async (req, res) => {
   const body = chatRequest.safeParse(req.body);
   if (!body.success) return badRequest(res, body.error.issues[0]?.message ?? "Invalid request");
+  // Both limits: per session, and per IP so new sessions can't get around it.
+  const { sessionId } = res.locals;
+  if (!chatPerSession.allow(sessionId)) {
+    return tooMany(res, chatPerSession, sessionId, "You've sent a lot of messages. Please wait a few minutes before asking again.");
+  }
+  if (!chatPerIp.allow(clientIp(req))) {
+    return tooMany(res, chatPerIp, clientIp(req), "This network has sent a lot of messages. Please wait a few minutes.");
+  }
   if (!config.geminiApiKey) {
     const error: ApiError = { error: "The AI isn't set up yet: add GEMINI_API_KEY to .env." };
     res.status(503).json(error);

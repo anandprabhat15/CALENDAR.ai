@@ -40,6 +40,12 @@ export const config = {
   google: google(),
   // Longest range one events request may ask for, so a client can't ask for years of data.
   maxRangeDays: 62,
+  // Limits that protect the Gemini quota and server memory on a public demo.
+  chatPerSessionPer10Min: num("CHAT_LIMIT_PER_SESSION", 20),
+  chatPerIpPer10Min: num("CHAT_LIMIT_PER_IP", 60),
+  writesPerSessionPerMin: num("WRITE_LIMIT_PER_SESSION", 120),
+  demoStartsPerIpPerMin: num("DEMO_STARTS_PER_IP", 10),
+  maxWorkspaces: num("MAX_WORKSPACES", 2000),
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || undefined,
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
   // Tried in order when the main model is overloaded or out of quota. The lite models have
