@@ -4,7 +4,7 @@ import { confirmProposal, fetchBriefing, streamChat } from "../api";
 import { browserTimeZone, formatSpan } from "../format";
 import { useSpeechInput } from "../useSpeechInput";
 import BriefingCard from "./BriefingCard";
-import { MicIcon, SendIcon, SparkleIcon } from "./Icons";
+import { MicIcon, SendIcon } from "./Icons";
 import ProposalCard from "./ProposalCard";
 
 interface UiMessage extends ChatMessage {
@@ -37,6 +37,8 @@ interface Props {
   onCalendarChange: () => void;
   /** Changes whenever the calendar changes (any source), so the briefing can refresh. */
   calendarVersion: number;
+  /** A question sent from elsewhere (e.g. the insights tab); a new id means send it. */
+  ask?: { text: string; id: number } | null;
 }
 
 const suggestions = [
@@ -47,7 +49,7 @@ const suggestions = [
 
 const timeZone = browserTimeZone;
 
-export default function ChatPanel({ onCalendarChange, calendarVersion }: Props) {
+export default function ChatPanel({ onCalendarChange, calendarVersion, ask }: Props) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null);
@@ -69,6 +71,12 @@ export default function ChatPanel({ onCalendarChange, calendarVersion }: Props) 
   }, [messages, status]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (ask) void send(ask.text);
+    // Only a new request (new id) should send; `send` changes every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask?.id]);
 
   // Replaces the last message (the reply being streamed) with a changed copy.
   function updateReply(change: (reply: UiMessage) => UiMessage) {
@@ -155,15 +163,6 @@ export default function ChatPanel({ onCalendarChange, calendarVersion }: Props) 
 
   return (
     <div className="chat">
-      <div className="chat-header">
-        <span className="chat-mark">
-          <SparkleIcon size={16} />
-        </span>
-        <div>
-          <h2>Assistant</h2>
-          <span className="chat-sub">Powered by Gemini</span>
-        </div>
-      </div>
       <div className="chat-log">
         {messages.length === 0 && (
           <div className="chat-empty">

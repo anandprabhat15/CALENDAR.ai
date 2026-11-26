@@ -8,6 +8,8 @@ import type {
   EventFields,
   EventResponse,
   EventsResponse,
+  Insights,
+  InsightsResponse,
   Proposal,
   ProposalEdit,
   ProposalResponse,
@@ -59,6 +61,11 @@ export async function signOut(): Promise<void> {
 export async function fetchBriefing(timeZone: string): Promise<Briefing> {
   const params = new URLSearchParams({ timeZone });
   return (await getJson<BriefingResponse>(`/api/briefing?${params}`)).briefing;
+}
+
+export async function fetchInsights(timeZone: string, date: string): Promise<Insights> {
+  const params = new URLSearchParams({ timeZone, date });
+  return (await getJson<InsightsResponse>(`/api/insights?${params}`)).insights;
 }
 
 // ---- Calendar

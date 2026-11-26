@@ -16,12 +16,12 @@
   --danger: #ff6b81;
   --radius: 14px;
 
-  /* Event categories */
-  --team: #4f8cff;
-  --oneOnOne: #2dd4bf;
-  --external: #f5a524;
-  --focus: #a78bfa;
-  --interview: #f472b6;
+  /* Event categories: dark-mode steps validated with the dataviz palette checker (lightness band, CVD, contrast) */
+  --team: #3987e5;
+  --oneOnOne: #199e70;
+  --external: #c98500;
+  --focus: #9085e9;
+  --interview: #d55181;
 
   color-scheme: dark;
   font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -503,7 +503,7 @@ body {
 
 .event-meta {
   font-size: 11px;
-  color: color-mix(in srgb, var(--k, var(--team)) 45%, var(--text));
+  color: color-mix(in srgb, var(--text) 72%, transparent); /* text keeps text ink; the category colour is on the mark */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1213,4 +1213,213 @@ body {
     width: auto;
     height: 70vh;
   }
+}
+
+/* ---------- Assistant pane: tabs ---------- */
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pane-header .chat-sub {
+  margin-left: auto;
+}
+
+.pane-tabs,
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.pane-tabs button,
+.segmented button {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pane-tabs button.active,
+.segmented button.active {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.pane-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.pane-body[hidden] {
+  display: none;
+}
+
+/* ---------- Insights ---------- */
+
+.insights {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.segmented {
+  align-self: flex-start;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stat strong {
+  font-size: 20px;
+}
+
+.stat-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.meter {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--focus);
+}
+
+.insights-action {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--gradient);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chart h3 {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 88px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.bar-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+/* Thin bars with 4px rounded ends; the track is recessive. */
+.bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.bar-track.bare {
+  background: transparent;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--k, var(--team));
+}
+
+.bar-fill.meetings {
+  background: var(--team);
+}
+
+.bar-value {
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-value em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

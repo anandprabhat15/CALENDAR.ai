@@ -1,8 +1,8 @@
 import type { SessionResponse } from "@calendar-ai/shared";
 import { useEffect, useState } from "react";
 import { fetchSession, setUnauthorizedHandler, signOut, startDemo } from "./api";
+import AssistantPane from "./components/AssistantPane";
 import CalendarView from "./components/CalendarView";
-import ChatPanel from "./components/ChatPanel";
 import { SparkleIcon } from "./components/Icons";
 import Welcome from "./components/Welcome";
 import { eventKinds } from "./eventKind";
@@ -85,7 +85,7 @@ export default function App() {
           </div>
         </section>
         <aside className="panel assistant-pane">
-          <ChatPanel calendarVersion={calendarVersion} onCalendarChange={() => setCalendarVersion((v) => v + 1)} />
+          <AssistantPane calendarVersion={calendarVersion} onCalendarChange={() => setCalendarVersion((v) => v + 1)} />
         </aside>
       </main>
     </div>
