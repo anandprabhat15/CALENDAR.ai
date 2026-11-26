@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CALENDAR.ai — Thought Process</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* 16:9 slides printed one per PDF page. Colours match the app. */
+  @page { size: 1920px 1080px; margin: 0; }
+  :root {
+    --bg: #0b0f17; --bg2: #0e1420; --surface: #111725; --surface2: #171f30; --surface3: #1e2840;
+    --border: #232d42; --border2: #2f3b56;
+    --text: #e7eaf2; --muted: #9aa3b5; --faint: #6b7489;
+    --accent: #7c6cff; --accent2: #4f8cff; --good: #2bb38a; --warn: #e0a030; --danger: #ff6b81;
+    --team: #3987e5; --one: #199e70; --ext: #c98500; --focus: #9085e9; --int: #d55181;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--text); }
+  .slide {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    padding: 104px 128px 120px; display: flex; flex-direction: column;
+    background: radial-gradient(1200px 600px at 0% -10%, rgba(124,108,255,.13), transparent 60%), var(--bg);
+    break-after: page; page-break-after: always;
+  }
+  .slide.alt { background: radial-gradient(1000px 520px at 100% 0%, rgba(79,140,255,.10), transparent 60%), var(--bg2); }
+  .slide.statement { background: linear-gradient(135deg, #2a2366, #13244d 70%); justify-content: center; }
+  .footer {
+    position: absolute; left: 128px; right: 128px; bottom: 52px; display: flex; justify-content: space-between;
+    font-size: 22px; color: var(--faint); letter-spacing: .02em;
+  }
+  .eyebrow { font: 600 24px/1 Inter; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 18px; }
+  h1, h2, h3 { font-family: 'Space Grotesk', Inter, sans-serif; margin: 0; letter-spacing: -.01em; }
+  h1 { font-size: 112px; line-height: 1.02; font-weight: 700; }
+  h2 { font-size: 60px; line-height: 1.08; font-weight: 600; margin-bottom: 44px; }
+  h3 { font-size: 34px; font-weight: 600; margin-bottom: 12px; }
+  p { margin: 0; font-size: 28px; line-height: 1.45; color: var(--muted); }
+  .lead { font-size: 34px; line-height: 1.4; color: var(--text); max-width: 1300px; }
+  /* Solid accent: gradient text (background-clip) leaves stray lines in Chrome's PDF output. */
+  .grad { color: #8f86ff; }
+  .row { display: flex; gap: 32px; }
+  .col { display: flex; flex-direction: column; }
+  .grow { flex: 1; }
+  .card { background: var(--surface2); border: 1px solid var(--border2); border-radius: 18px; padding: 30px 32px; }
+  .card p { font-size: 28px; }
+  .card h3 { font-size: 34px; }
+  .num { font: 700 26px/1 'Space Grotesk'; color: var(--accent); margin-bottom: 16px; }
+  .pill { display: inline-block; padding: 8px 18px; border-radius: 999px; font-size: 22px; font-weight: 600; background: var(--surface3); color: var(--text); border: 1px solid var(--border2); }
+  .tag { font-size: 22px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; font-size: 27px; }
+  th { text-align: left; font: 600 22px Inter; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 0 18px 16px; border-bottom: 2px solid var(--border2); }
+  td { padding: 20px 18px; border-bottom: 1px solid var(--border); color: var(--muted); vertical-align: top; line-height: 1.38; }
+  td:first-child { color: var(--text); font-weight: 600; }
+  .shot { border-radius: 16px; border: 1px solid var(--border2); box-shadow: 0 24px 60px rgba(0,0,0,.45); display: block; }
+  .caption { font-size: 24px; color: var(--muted); }
+  .k { color: var(--text); font-weight: 600; }
+  /* Diagram text */
+  svg text { font-family: Inter, sans-serif; }
+  .dt { fill: var(--text); font-size: 26px; font-weight: 600; }
+  .ds { fill: var(--muted); font-size: 22px; }
+  .dl { fill: #b9b2ff; font-size: 22px; font-weight: 600; }
+  .dh { fill: var(--faint); font-size: 22px; font-weight: 600; letter-spacing: .12em; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="slide" style="justify-content:center; background: radial-gradient(1200px 700px at 10% 0%, rgba(124,108,255,.28), transparent 60%), radial-gradient(900px 600px at 100% 100%, rgba(79,140,255,.18), transparent 60%), var(--bg);">
+  <div class="row" style="gap:72px; align-items:center;">
+    <div class="col" style="width:760px;">
+      <p class="eyebrow">A Google Calendar case study</p>
+      <h1>CALENDAR<span class="grad">.ai</span></h1>
+      <p class="lead" style="margin-top:32px; font-size:40px;">An AI-native calendar: you say what you need, it finds the time, prepares the change and waits for your OK.</p>
+      <p style="margin-top:56px; font-size:28px;">Thought process &amp; working prototype</p>
+      <p style="font-size:28px; color:var(--text); margin-top:6px;">Anand Prabhat · November 2026</p>
+      <p style="font-size:24px; color:var(--faint); margin-top:6px;">github.com/anandprabhat15/CALENDAR.ai</p>
+    </div>
+    <img class="shot" src="img/main.jpg" alt="CALENDAR.ai week view with the daily briefing" style="width:840px; height:auto;">
+  </div>
+</section>
+
+<!-- 2 · Agenda -->
+<section class="slide alt">
+  <p class="eyebrow">Contents</p>
+  <h2>What this deck covers</h2>
+  <div class="row" style="flex:1; gap:40px;">
+    <div class="col grow" style="gap:22px;">
+      <div class="card"><div class="num">01</div><h3>The problem</h3><p>How I read the brief, who it’s for, and which pains matter most.</p></div>
+      <div class="card"><div class="num">02</div><h3>The design</h3><p>Five principles, the architecture and the key workflows, as diagrams.</p></div>
+    </div>
+    <div class="col grow" style="gap:22px;">
+      <div class="card"><div class="num">03</div><h3>The product</h3><p>A tour of the working prototype, with screenshots.</p></div>
+      <div class="card"><div class="num">04</div><h3>The judgement</h3><p>Trade-offs, safety, quality, how to measure success and what comes next.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>2</span></div>
+</section>
+
+<!-- 3 · Reading the brief -->
+<section class="slide">
+  <p class="eyebrow">01 · The problem</p>
+  <h2>Reading the brief: “AI-native”, not “AI-assisted”</h2>
+  <div class="row" style="gap:36px;">
+    <div class="card grow" style="border-color:var(--border); padding:40px;">
+      <p class="tag" style="color:var(--faint); margin-bottom:20px;">Today</p>
+      <h3 style="font-size:40px;">A grid you maintain by hand</h3>
+      <p style="margin-top:16px; font-size:30px;">You find the slots, juggle the clashes, chase the replies and defend your own focus time. A chatbot beside the grid still leaves you doing the work.</p>
+    </div>
+    <svg width="90" height="420" viewBox="0 0 90 420" style="align-self:center" aria-label="becomes">
+      <defs><marker id="m3" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker></defs>
+      <path d="M8 210 H70" stroke="#7c6cff" stroke-width="5" marker-end="url(#m3)"/>
+    </svg>
+    <div class="card grow" style="border-color:var(--accent); padding:40px; background:linear-gradient(160deg, rgba(124,108,255,.16), rgba(79,140,255,.05)), var(--surface2);">
+      <p class="tag" style="color:var(--accent); margin-bottom:20px;">AI-native</p>
+      <h3 style="font-size:40px;">You state the intent; the calendar does the work</h3>
+      <p style="margin-top:16px; font-size:30px;">“30 minutes with Priya and Rahul next week, not before 11.” The calendar finds the time, prepares the change, explains it and waits for your OK.</p>
+    </div>
+  </div>
+  <div class="row" style="margin-top:auto; gap:36px;">
+    <div class="grow" style="border-top:2px solid var(--border2); padding-top:24px;"><p style="font-size:30px;"><span class="k">The “10×”</span> is the time and attention returned from the coordination work around meetings, not a feature count.</p></div>
+    <div class="grow" style="border-top:2px solid var(--border2); padding-top:24px;"><p style="font-size:30px;"><span class="k">The hard part is trust.</span> It manages real people’s time: one wrong move of a customer meeting costs more than the AI saves.</p></div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>3</span></div>
+</section>
+
+<!-- 4 · Personas -->
+<section class="slide alt">
+  <p class="eyebrow">01 · The problem</p>
+  <h2>Who it’s for: three business users</h2>
+  <div class="row" style="gap:28px; flex:1;">
+    <div class="card grow col">
+      <p class="tag" style="color:var(--team);">Team lead / PM</p>
+      <h3 style="margin-top:16px;">15–25 meetings a week</h3>
+      <p>1:1s, rituals and cross-team syncs fill the week.</p>
+      <p style="margin-top:20px;"><span class="k">Pain:</span> scheduling back-and-forth; back-to-back days.</p>
+      <p style="margin-top:12px;"><span class="k">Helps most:</span> find time in one sentence, bulk moves, back-to-back warnings.</p>
+    </div>
+    <div class="card grow col">
+      <p class="tag" style="color:var(--ext);">Customer-facing</p>
+      <h3 style="margin-top:16px;">External calls that can’t move</h3>
+      <p>Sales and success teams live around customers’ diaries.</p>
+      <p style="margin-top:20px;"><span class="k">Pain:</span> double bookings and invitations piling up.</p>
+      <p style="margin-top:12px;"><span class="k">Helps most:</span> clash fixes that protect customer meetings, RSVP help.</p>
+    </div>
+    <div class="card grow col">
+      <p class="tag" style="color:var(--focus);">Maker</p>
+      <h3 style="margin-top:16px;">Needs long focus blocks</h3>
+      <p>Engineers and designers lose days to fragmentation.</p>
+      <p style="margin-top:20px;"><span class="k">Pain:</span> no uninterrupted time to do the work.</p>
+      <p style="margin-top:12px;"><span class="k">Helps most:</span> focus-time protection, insights on where time goes.</p>
+    </div>
+  </div>
+  <p style="margin-top:28px; font-size:24px; color:var(--faint);">Working assumptions from common patterns, not interview research. Validating them would be the first step in a real project.</p>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>4</span></div>
+</section>
+
+<!-- 5 · Pains to features -->
+<section class="slide">
+  <p class="eyebrow">01 · The problem</p>
+  <h2>Each pain maps to one feature</h2>
+  <table>
+    <tr><th style="width:30%">Pain</th><th>What the prototype does</th></tr>
+    <tr><td>Finding a time for several people</td><td>Checks everyone’s free/busy inside working hours and ranks the best three options, each with a plain reason</td></tr>
+    <tr><td>Clashes found too late</td><td>The daily briefing flags clashes in the next 7 days; the assistant decides which event gives way and where it can go</td></tr>
+    <tr><td>“Did I reply to that?”</td><td>Unanswered invitations are outlined in the grid, listed in the briefing and answered through reply cards</td></tr>
+    <tr><td>Days that are all meetings</td><td>Insights on meeting, focus and free time; focus blocks booked in the earliest free stretches</td></tr>
+    <tr><td>Plans change, many things move</td><td>“Move all my Friday 1:1s to Monday afternoon”, planned together so moved meetings never collide</td></tr>
+    <tr><td>Typing is slow</td><td>Voice input through the browser’s built-in speech recognition</td></tr>
+  </table>
+  <p style="margin-top:28px; font-size:25px;"><span class="k">Priority order:</span> scheduling first (most frequent, most painful) → the safety loop around changes → proactive help → analytics → convenience.</p>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>5</span></div>
+</section>
+
+<!-- 6 · Section divider -->
+<section class="slide statement">
+  <p class="eyebrow" style="color:#c9c3ff;">02 · The design</p>
+  <h1 style="font-size:96px; max-width:1500px;">The AI proposes.<br>You decide.<br>Code does the maths.</h1>
+  <p style="margin-top:40px; font-size:32px; color:#c7cdf0; max-width:1300px;">Five principles carry the whole system. Each one exists because of a specific way AI calendar assistants go wrong.</p>
+</section>
+
+<!-- 7 · Principles -->
+<section class="slide alt">
+  <p class="eyebrow">02 · The design</p>
+  <h2 style="margin-bottom:30px;">Five design principles</h2>
+  <div class="col principles" style="gap:12px;">
+    <div class="card row" style="gap:28px; align-items:center; padding:16px 30px;"><div class="num" style="margin:0; font-size:34px; width:52px;">1</div><div class="grow"><h3 style="font-size:30px; margin-bottom:4px;">The LLM handles language; code handles time</h3><p style="font-size:24px;">LLMs are confidently wrong at date maths, time zones and overlaps. Gemini only turns words into parameters; tested functions do the rest.</p></div></div>
+    <div class="card row" style="gap:28px; align-items:center; padding:16px 30px;"><div class="num" style="margin:0; font-size:34px; width:52px;">2</div><div class="grow"><h3 style="font-size:30px; margin-bottom:4px;">Propose → confirm → execute</h3><p style="font-size:24px;">Every change the AI suggests is a card. Nothing moves until you confirm; confirming twice still changes the calendar once.</p></div></div>
+    <div class="card row" style="gap:28px; align-items:center; padding:16px 30px;"><div class="num" style="margin:0; font-size:34px; width:52px;">3</div><div class="grow"><h3 style="font-size:30px; margin-bottom:4px;">Fixed, backend-owned tools</h3><p style="font-size:24px;">The model can only request a small set of typed tools. One schema both describes and validates each; unknown names make it ask, not guess.</p></div></div>
+    <div class="card row" style="gap:28px; align-items:center; padding:16px 30px;"><div class="num" style="margin:0; font-size:34px; width:52px;">4</div><div class="grow"><h3 style="font-size:30px; margin-bottom:4px;">One interface, two calendars</h3><p style="font-size:24px;">A per-visitor demo calendar and the Google Calendar API sit behind the same interface. Everything above it is shared.</p></div></div>
+    <div class="card row" style="gap:28px; align-items:center; padding:16px 30px;"><div class="num" style="margin:0; font-size:34px; width:52px;">5</div><div class="grow"><h3 style="font-size:30px; margin-bottom:4px;">Fail soft</h3><p style="font-size:24px;">Overloaded models trigger fast fallbacks. The briefing and insights use no AI, so the core keeps working when Gemini doesn’t.</p></div></div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>7</span></div>
+</section>
+
+<!-- 8 · Architecture -->
+<section class="slide">
+  <p class="eyebrow">02 · The design</p>
+  <h2>Architecture: three layers, one process</h2>
+  <svg width="1664" height="660" viewBox="0 0 1664 660" aria-label="Browser talks to the Node.js server over REST and streamed replies; the server's modules use Gemini and a calendar provider, which is either the demo calendar or the Google Calendar API">
+    <defs>
+      <marker id="a8" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker>
+      <marker id="b8" orient="auto-start-reverse" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker>
+    </defs>
+    <!-- Browser band -->
+    <rect x="0" y="0" width="1664" height="160" rx="18" fill="#111725" stroke="#2f3b56" stroke-width="2"/>
+    <text x="30" y="46" class="dh">BROWSER · REACT + FULLCALENDAR</text>
+    <g>
+      <rect x="30" y="72" width="374" height="62" rx="12" fill="#1e2840"/><text x="217" y="112" text-anchor="middle" class="dt" style="font-size:24px">Week grid · direct edits</text>
+      <rect x="434" y="72" width="374" height="62" rx="12" fill="#1e2840"/><text x="621" y="112" text-anchor="middle" class="dt" style="font-size:24px">Assistant · cards · voice</text>
+      <rect x="838" y="72" width="374" height="62" rx="12" fill="#1e2840"/><text x="1025" y="112" text-anchor="middle" class="dt" style="font-size:24px">Daily briefing</text>
+      <rect x="1242" y="72" width="392" height="62" rx="12" fill="#1e2840"/><text x="1438" y="112" text-anchor="middle" class="dt" style="font-size:24px">Insights</text>
+    </g>
+    <!-- Browser to server -->
+    <path d="M622 160 V232" stroke="#7c6cff" stroke-width="4" marker-start="url(#b8)" marker-end="url(#a8)"/>
+    <text x="646" y="206" class="ds">REST + streamed replies (SSE) · encrypted session cookie</text>
+    <!-- Server band -->
+    <rect x="0" y="240" width="1244" height="232" rx="18" fill="#111725" stroke="#7c6cff" stroke-width="2"/>
+    <text x="30" y="286" class="dh">SERVER · NODE.JS + EXPRESS 5</text>
+    <g>
+      <rect x="30" y="308" width="378" height="66" rx="12" fill="#1e2840"/><text x="219" y="350" text-anchor="middle" class="dt" style="font-size:24px">Agent loop</text>
+      <rect x="432" y="308" width="378" height="66" rx="12" fill="#1e2840"/><text x="621" y="350" text-anchor="middle" class="dt" style="font-size:24px">Typed tools (zod)</text>
+      <rect x="834" y="308" width="380" height="66" rx="12" fill="#1e2840"/><text x="1024" y="350" text-anchor="middle" class="dt" style="font-size:24px">Proposal store</text>
+      <rect x="30" y="390" width="378" height="66" rx="12" fill="#1e2840"/><text x="219" y="432" text-anchor="middle" class="dt" style="font-size:24px">Engine (pure functions)</text>
+      <rect x="432" y="390" width="378" height="66" rx="12" fill="#1e2840"/><text x="621" y="432" text-anchor="middle" class="dt" style="font-size:24px">Briefing + insights</text>
+      <rect x="834" y="390" width="380" height="66" rx="12" fill="#1e2840"/><text x="1024" y="432" text-anchor="middle" class="dt" style="font-size:24px">Sessions · rate limits</text>
+    </g>
+    <!-- Gemini -->
+    <rect x="1324" y="276" width="340" height="140" rx="18" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="1494" y="336" text-anchor="middle" class="dt">Gemini API</text>
+    <text x="1494" y="372" text-anchor="middle" class="ds">function calling · streaming</text>
+    <path d="M1252 346 H1316" stroke="#7c6cff" stroke-width="4" marker-start="url(#b8)" marker-end="url(#a8)"/>
+    <!-- Server to providers -->
+    <path d="M622 472 V544" stroke="#7c6cff" stroke-width="4" marker-start="url(#b8)" marker-end="url(#a8)"/>
+    <text x="646" y="516" class="ds">CalendarProvider interface</text>
+    <!-- Providers -->
+    <rect x="0" y="552" width="600" height="108" rx="18" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="30" y="596" class="dt">Demo calendar</text>
+    <text x="30" y="632" class="ds">one per visitor · in their time zone · in memory</text>
+    <rect x="644" y="552" width="600" height="108" rx="18" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="674" y="596" class="dt">Google Calendar API v3</text>
+    <text x="674" y="632" class="ds">events · free/busy · invitations</text>
+    <rect x="1324" y="552" width="340" height="108" rx="18" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="1494" y="596" text-anchor="middle" class="dt">Google sign-in</text>
+    <text x="1494" y="632" text-anchor="middle" class="ds">OAuth 2.0 · ID token</text>
+    <path d="M1244 606 H1316" stroke="#7c6cff" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#a8)"/>
+  </svg>
+  <div class="footer"><span>One Node.js process serves the API and the built app on one origin</span><span>8</span></div>
+</section>
+
+<!-- 9 · Workflow: find time -->
+<section class="slide alt">
+  <p class="eyebrow">02 · Workflow</p>
+  <h2>Finding time: Gemini reads, the engine decides</h2>
+  <svg width="1664" height="600" viewBox="0 0 1664 600" aria-label="Sequence: you ask, the server sends Gemini the message and tools, Gemini calls find_free_slots, the engine ranks slots, Gemini explains the top three">
+    <defs><marker id="a9" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker></defs>
+    <!-- Lifeline heads -->
+    <g>
+      <rect x="0" y="0" width="240" height="64" rx="14" fill="#1e2840"/><text x="120" y="42" text-anchor="middle" class="dt">You</text>
+      <rect x="356" y="0" width="240" height="64" rx="14" fill="#1e2840"/><text x="476" y="42" text-anchor="middle" class="dt">App</text>
+      <rect x="712" y="0" width="240" height="64" rx="14" fill="#1e2840" stroke="#7c6cff" stroke-width="2"/><text x="832" y="42" text-anchor="middle" class="dt">Server</text>
+      <rect x="1068" y="0" width="240" height="64" rx="14" fill="#1e2840"/><text x="1188" y="42" text-anchor="middle" class="dt">Gemini</text>
+      <rect x="1424" y="0" width="240" height="64" rx="14" fill="#1e2840"/><text x="1544" y="42" text-anchor="middle" class="dt">Engine</text>
+    </g>
+    <g stroke="#2f3b56" stroke-width="2" stroke-dasharray="6 8">
+      <path d="M120 64 V590"/><path d="M476 64 V590"/><path d="M832 64 V590"/><path d="M1188 64 V590"/><path d="M1544 64 V590"/>
+    </g>
+    <g stroke="#7c6cff" stroke-width="3">
+      <path d="M120 128 H466" marker-end="url(#a9)"/>
+      <path d="M476 190 H822" marker-end="url(#a9)"/>
+      <path d="M832 252 H1178" marker-end="url(#a9)"/>
+      <path d="M1188 314 H842" marker-end="url(#a9)"/>
+      <path d="M832 376 H1534" marker-end="url(#a9)"/>
+      <path d="M1544 438 H842" marker-end="url(#a9)"/>
+      <path d="M832 500 H1178" marker-end="url(#a9)"/>
+      <path d="M1188 562 H486" marker-end="url(#a9)"/>
+    </g>
+    <text x="134" y="114" class="ds"><tspan class="dl">1</tspan>  “30 min with Priya &amp; Rahul next week”</text>
+    <text x="490" y="176" class="ds"><tspan class="dl">2</tspan>  sent with your time zone</text>
+    <text x="846" y="238" class="ds"><tspan class="dl">3</tspan>  message + tool list + date table</text>
+    <text x="846" y="300" class="ds"><tspan class="dl">4</tspan>  calls find_free_slots(people, dates, 30)</text>
+    <text x="846" y="362" class="ds"><tspan class="dl">5</tspan>  resolve people · everyone’s free/busy · rank</text>
+    <text x="846" y="424" class="ds"><tspan class="dl">6</tspan>  top 3 slots, each with reasons</text>
+    <text x="846" y="486" class="ds"><tspan class="dl">7</tspan>  tool result</text>
+    <text x="500" y="548" class="ds"><tspan class="dl">8</tspan>  explanation streamed into the chat</text>
+  </svg>
+  <div class="row" style="gap:16px; margin-top:8px; align-items:center;">
+    <span class="caption" style="margin-right:8px;">Result:</span>
+    <span class="pill">Mon 30 Nov · 10:00</span><span class="pill">Tue 1 Dec · 10:00</span><span class="pill">Wed 2 Dec · 11:00</span>
+    <span class="caption" style="margin-left:16px;">Gemini never does the date maths.</span>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>9</span></div>
+</section>
+
+<!-- 10 · Workflow: propose / confirm -->
+<section class="slide">
+  <p class="eyebrow">02 · Workflow</p>
+  <h2>Every AI change is a card you control</h2>
+  <svg width="1664" height="580" viewBox="0 0 1664 580" aria-label="The AI proposes; the server checks; a pending card appears; confirm applies it once; edit re-checks and makes a new card; cancel or ten minutes without an answer end it">
+    <defs><marker id="a10" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker></defs>
+    <!-- Top row -->
+    <rect x="0" y="40" width="300" height="110" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="150" y="88" text-anchor="middle" class="dt">AI calls</text><text x="150" y="122" text-anchor="middle" class="ds">propose_* tool</text>
+    <rect x="390" y="40" width="380" height="110" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="580" y="88" text-anchor="middle" class="dt">Server checks</text><text x="580" y="122" text-anchor="middle" class="ds">clashes · busy people · hours</text>
+    <rect x="860" y="40" width="300" height="110" rx="16" fill="#241f55" stroke="#7c6cff" stroke-width="3"/>
+    <text x="1010" y="88" text-anchor="middle" class="dt">Card shown</text><text x="1010" y="122" text-anchor="middle" class="ds">pending · nothing changed</text>
+    <rect x="1290" y="40" width="374" height="110" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="1477" y="88" text-anchor="middle" class="dt">Apply once</text><text x="1477" y="122" text-anchor="middle" class="ds">proposal ID = idempotency key</text>
+    <g stroke="#7c6cff" stroke-width="3">
+      <path d="M300 95 H382" marker-end="url(#a10)"/>
+      <path d="M770 95 H852" marker-end="url(#a10)"/>
+      <path d="M1160 95 H1282" marker-end="url(#a10)"/>
+    </g>
+    <text x="1170" y="80" class="dl">Confirm</text>
+    <!-- Outcomes under Apply -->
+    <rect x="1290" y="230" width="374" height="90" rx="16" fill="#12352c" stroke="#2bb38a" stroke-width="2"/>
+    <text x="1477" y="284" text-anchor="middle" class="dt">Confirmed · grid refreshes</text>
+    <path d="M1477 150 V222" stroke="#2bb38a" stroke-width="3" marker-end="url(#a10)"/>
+    <rect x="1290" y="370" width="374" height="80" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="1477" y="420" text-anchor="middle" class="dt">Cancelled</text>
+    <rect x="1290" y="490" width="374" height="80" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="1477" y="540" text-anchor="middle" class="dt">Expired after 10 minutes</text>
+    <!-- Edit loop -->
+    <rect x="390" y="300" width="380" height="110" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="580" y="348" text-anchor="middle" class="dt">You edit the card</text><text x="580" y="382" text-anchor="middle" class="ds">title · date · time · length</text>
+    <g stroke="#7c6cff" stroke-width="3" fill="none">
+      <path d="M900 150 V355 H778" marker-end="url(#a10)"/>
+      <path d="M580 300 V158" marker-end="url(#a10)"/>
+      <path d="M1120 150 V410 H1282" marker-end="url(#a10)"/>
+      <path d="M1010 150 V530 H1282" marker-end="url(#a10)"/>
+    </g>
+    <text x="914" y="250" class="dl">Edit</text>
+    <text x="600" y="240" class="dl">re-check → new card</text>
+    <text x="1134" y="300" class="dl">Cancel</text>
+    <text x="1024" y="470" class="dl">No answer</text>
+  </svg>
+  <div class="row" style="gap:40px; margin-top:12px;">
+    <p class="grow" style="font-size:25px;"><span class="k">Double click or retried request?</span> The same proposal applies once.</p>
+    <p class="grow" style="font-size:25px;"><span class="k">Your own drags and edits</span> save directly; they are already your decision.</p>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>10</span></div>
+</section>
+
+<!-- 11 · Workflow: conflict fix -->
+<section class="slide alt">
+  <p class="eyebrow">02 · Workflow</p>
+  <h2>Fixing a clash: who gives way, and where to</h2>
+  <svg width="1664" height="650" viewBox="0 0 1664 650" aria-label="Decision: if one event is an unanswered invitation, propose declining it. Otherwise keep any customer meeting, else move the one with fewer people, to times that suit everyone in it">
+    <defs><marker id="a11" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker></defs>
+    <rect x="482" y="0" width="700" height="80" rx="16" fill="#171f30" stroke="#ff6b81" stroke-width="2"/>
+    <text x="832" y="51" text-anchor="middle" class="dt">Upcoming clash: event A overlaps event B</text>
+    <rect x="432" y="150" width="800" height="80" rx="40" fill="#241f55" stroke="#7c6cff" stroke-width="2"/>
+    <text x="832" y="201" text-anchor="middle" class="dt">Is one an invitation you haven’t answered?</text>
+    <rect x="0" y="300" width="500" height="96" rx="16" fill="#12352c" stroke="#2bb38a" stroke-width="2"/>
+    <text x="250" y="342" text-anchor="middle" class="dt">Propose: decline it</text>
+    <text x="250" y="376" text-anchor="middle" class="ds">reply card · nobody has to move</text>
+    <rect x="532" y="300" width="600" height="80" rx="40" fill="#241f55" stroke="#7c6cff" stroke-width="2"/>
+    <text x="832" y="351" text-anchor="middle" class="dt">Is one with an external customer?</text>
+    <rect x="1192" y="300" width="472" height="80" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="1428" y="351" text-anchor="middle" class="dt">Keep it; move the other</text>
+    <rect x="532" y="450" width="600" height="80" rx="16" fill="#171f30" stroke="#2f3b56" stroke-width="2"/>
+    <text x="832" y="501" text-anchor="middle" class="dt">Move the one with fewer people</text>
+    <rect x="332" y="570" width="1000" height="80" rx="16" fill="#12352c" stroke="#2bb38a" stroke-width="2"/>
+    <text x="832" y="621" text-anchor="middle" class="dt">Rank times that suit everyone in it → propose the move</text>
+    <g stroke="#7c6cff" stroke-width="3" fill="none">
+      <path d="M832 80 V142" marker-end="url(#a11)"/>
+      <path d="M432 190 H250 V292" marker-end="url(#a11)"/>
+      <path d="M832 230 V292" marker-end="url(#a11)"/>
+      <path d="M1132 340 H1184" marker-end="url(#a11)"/>
+      <path d="M832 380 V442" marker-end="url(#a11)"/>
+      <path d="M832 530 V562" marker-end="url(#a11)"/>
+      <path d="M1428 380 V610 H1340" marker-end="url(#a11)"/>
+    </g>
+    <text x="300" y="176" class="dl">Yes</text>
+    <text x="848" y="270" class="dl">No</text>
+    <text x="1138" y="326" class="dl">Yes</text>
+    <text x="848" y="420" class="dl">No</text>
+  </svg>
+  <p style="margin-top:10px; font-size:24px;">In the demo week: “Partner sync: Acme” (unanswered) clashes with Sprint planning → the assistant proposes declining it.</p>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>11</span></div>
+</section>
+
+<!-- 12 · Engine pipeline -->
+<section class="slide">
+  <p class="eyebrow">02 · Workflow</p>
+  <h2>Inside the scheduling engine</h2>
+  <div class="row" style="gap:0; align-items:stretch;">
+    <div class="card" style="width:236px; padding:26px 22px;"><div class="num">1</div><h3 style="font-size:28px;">Busy time</h3><p style="font-size:23px;">Your events (minus declined) and everyone’s free/busy</p></div>
+    <svg width="50" height="60" viewBox="0 0 50 60" style="align-self:center"><path d="M8 30 H36" stroke="#7c6cff" stroke-width="4"/><path d="M34 22 L44 30 L34 38 Z" fill="#7c6cff"/></svg>
+    <div class="card" style="width:236px; padding:26px 22px;"><div class="num">2</div><h3 style="font-size:28px;">Merge &amp; buffer</h3><p style="font-size:23px;">Overlaps joined, optional gaps around meetings</p></div>
+    <svg width="50" height="60" viewBox="0 0 50 60" style="align-self:center"><path d="M8 30 H36" stroke="#7c6cff" stroke-width="4"/><path d="M34 22 L44 30 L34 38 Z" fill="#7c6cff"/></svg>
+    <div class="card" style="width:236px; padding:26px 22px;"><div class="num">3</div><h3 style="font-size:28px;">Working hours</h3><p style="font-size:23px;">09:00–18:00 in your time zone, daylight-saving safe</p></div>
+    <svg width="50" height="60" viewBox="0 0 50 60" style="align-self:center"><path d="M8 30 H36" stroke="#7c6cff" stroke-width="4"/><path d="M34 22 L44 30 L34 38 Z" fill="#7c6cff"/></svg>
+    <div class="card" style="width:236px; padding:26px 22px;"><div class="num">4</div><h3 style="font-size:28px;">Free gaps</h3><p style="font-size:23px;">Working windows minus busy time</p></div>
+    <svg width="50" height="60" viewBox="0 0 50 60" style="align-self:center"><path d="M8 30 H36" stroke="#7c6cff" stroke-width="4"/><path d="M34 22 L44 30 L34 38 Z" fill="#7c6cff"/></svg>
+    <div class="card" style="width:236px; padding:26px 22px;"><div class="num">5</div><h3 style="font-size:28px;">Candidates</h3><p style="font-size:23px;">Every slot of the right length, on :00 and :30</p></div>
+    <svg width="50" height="60" viewBox="0 0 50 60" style="align-self:center"><path d="M8 30 H36" stroke="#7c6cff" stroke-width="4"/><path d="M34 22 L44 30 L34 38 Z" fill="#7c6cff"/></svg>
+    <div class="card" style="width:244px; padding:26px 22px; border-color:var(--accent);"><div class="num">6</div><h3 style="font-size:28px;">Rank</h3><p style="font-size:23px;">Sooner, lunch kept free, no back-to-back → best 3 on different days</p></div>
+  </div>
+  <div class="row" style="gap:28px; margin-top:44px; flex:1;">
+    <div class="card grow">
+      <p class="tag" style="color:var(--faint); margin-bottom:14px;">Example input</p>
+      <p style="font-size:30px; color:var(--text);">30 minutes with Priya and Rahul, next week</p>
+      <p class="tag" style="color:var(--faint); margin:26px 0 14px;">Output, with reasons</p>
+      <p style="font-size:26px;"><span class="k">Mon 10:00</span> earliest day, keeps lunch free · <span class="k">Tue 10:00</span> · <span class="k">Wed 11:00</span> free time either side</p>
+    </div>
+    <div class="card" style="width:560px;">
+      <p class="tag" style="color:var(--faint); margin-bottom:14px;">Why this is code, not AI</p>
+      <p style="font-size:26px;">Pure functions: same input, same output, no clock, no network. Tested for daylight-saving changes in both directions, with expected answers worked out by hand.</p>
+    </div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>12</span></div>
+</section>
+
+<!-- 13 · Google sign-in -->
+<section class="slide alt">
+  <p class="eyebrow">02 · Workflow</p>
+  <h2>Signing in with Google, safely</h2>
+  <svg width="1664" height="640" viewBox="0 0 1664 640" aria-label="OAuth sequence between browser, server and Google: state check, code exchange, verified ID token, encrypted cookie holding only the refresh token, access token kept in server memory">
+    <defs><marker id="a13" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker>
+      <marker id="s13" orient="auto-start-reverse" markerWidth="6" markerHeight="6" refX="3" refY="3"><path d="M0 0 L6 3 L0 6 Z" fill="#7c6cff"/></marker></defs>
+    <rect x="50" y="0" width="300" height="64" rx="14" fill="#1e2840"/><text x="200" y="42" text-anchor="middle" class="dt">Browser</text>
+    <rect x="682" y="0" width="300" height="64" rx="14" fill="#1e2840" stroke="#7c6cff" stroke-width="2"/><text x="832" y="42" text-anchor="middle" class="dt">Server</text>
+    <rect x="1314" y="0" width="300" height="64" rx="14" fill="#1e2840"/><text x="1464" y="42" text-anchor="middle" class="dt">Google</text>
+    <g stroke="#2f3b56" stroke-width="2" stroke-dasharray="6 8"><path d="M200 64 V630"/><path d="M832 64 V380"/><path d="M832 460 V630"/><path d="M1464 64 V630"/></g>
+    <g stroke="#7c6cff" stroke-width="3">
+      <path d="M200 124 H822" marker-end="url(#a13)"/>
+      <path d="M832 188 H210" marker-end="url(#a13)"/>
+      <path d="M200 252 H1454" marker-end="url(#a13)"/>
+      <path d="M1464 316 H842" marker-end="url(#a13)"/>
+      <path d="M832 516 H210" marker-end="url(#a13)"/>
+      <path d="M842 590 H1454" marker-start="url(#s13)" marker-end="url(#a13)"/>
+    </g>
+    <text x="216" y="110" class="ds"><tspan class="dl">1</tspan>  “Sign in with Google” (+ your time zone)</text>
+    <text x="216" y="174" class="ds"><tspan class="dl">2</tspan>  redirect with a random state value</text>
+    <text x="216" y="238" class="ds"><tspan class="dl">3</tspan>  consent: calendar events + free/busy only</text>
+    <text x="852" y="302" class="ds"><tspan class="dl">4</tspan>  callback: one-time code + the same state</text>
+    <rect x="572" y="380" width="520" height="80" rx="14" fill="#241f55" stroke="#7c6cff" stroke-width="2"/>
+    <text x="832" y="414" text-anchor="middle" class="ds" style="fill:#e7eaf2"><tspan class="dl">5</tspan>  check state · exchange code</text>
+    <text x="832" y="444" text-anchor="middle" class="ds" style="fill:#e7eaf2">verify ID token · calendar permission granted?</text>
+    <text x="216" y="502" class="ds"><tspan class="dl">6</tspan>  encrypted cookie: refresh token, name, email</text>
+    <text x="852" y="576" class="ds"><tspan class="dl">7</tspan>  Calendar API · access token in memory, auto-refreshed</text>
+  </svg>
+  <div class="footer"><span>Revoked access ends the session cleanly · invitations go out only when you confirm</span><span>13</span></div>
+</section>
+
+<!-- 14 · Resilience -->
+<section class="slide">
+  <p class="eyebrow">02 · Workflow</p>
+  <h2>Failing soft when the AI is busy</h2>
+  <div class="row" style="align-items:center; gap:0;">
+    <span class="pill" style="font-size:24px; padding:14px 22px; border-color:var(--accent);">gemini-3.8-flash</span>
+    <svg width="64" height="40" viewBox="0 0 64 40"><path d="M8 20 H48" stroke="#7c6cff" stroke-width="4"/><path d="M46 12 L58 20 L46 28 Z" fill="#7c6cff"/></svg>
+    <span class="pill" style="font-size:24px; padding:14px 22px;">3.7-flash</span>
+    <svg width="64" height="40" viewBox="0 0 64 40"><path d="M8 20 H48" stroke="#7c6cff" stroke-width="4"/><path d="M46 12 L58 20 L46 28 Z" fill="#7c6cff"/></svg>
+    <span class="pill" style="font-size:24px; padding:14px 22px;">3.5-flash</span>
+    <svg width="64" height="40" viewBox="0 0 64 40"><path d="M8 20 H48" stroke="#7c6cff" stroke-width="4"/><path d="M46 12 L58 20 L46 28 Z" fill="#7c6cff"/></svg>
+    <span class="pill" style="font-size:24px; padding:14px 22px;">3.5-flash-lite</span>
+    <svg width="64" height="40" viewBox="0 0 64 40"><path d="M8 20 H48" stroke="#7c6cff" stroke-width="4"/><path d="M46 12 L58 20 L46 28 Z" fill="#7c6cff"/></svg>
+    <span class="pill" style="font-size:24px; padding:14px 22px;">3.1-flash-lite</span>
+  </div>
+  <p style="margin-top:18px; font-size:24px;">Each arrow fires on “rate-limited” (429), “overloaded” (503) or no first reply in time. The rest of a turn stays on the model that answered.</p>
+  <div class="row" style="gap:24px; margin-top:40px; flex:1;">
+    <div class="card grow"><div class="num">1</div><h3>One quick retry</h3><p>Not the SDK’s default of five slow retries, which froze the chat for 90 seconds.</p></div>
+    <div class="card grow"><div class="num">2</div><h3>A deadline to start</h3><p>12 seconds for the first words (30 for the last model). Once text flows, no limit.</p></div>
+    <div class="card grow"><div class="num">3</div><h3>Skip what just failed</h3><p>A failing model sits out for 2 minutes, so the next message goes straight to one that works.</p></div>
+    <div class="card grow" style="border-color:var(--good);"><div class="num" style="color:var(--good);">4</div><h3>Core needs no AI</h3><p>Briefing, insights, the grid and editing keep working even if every model is down.</p></div>
+  </div>
+  <div class="footer"><span>Seen in development: 3.8 and 3.7 returned “quota exceeded” and “high demand” on the free tier</span><span>14</span></div>
+</section>
+
+<!-- 15 · Section: product -->
+<section class="slide statement">
+  <p class="eyebrow" style="color:#c9c3ff;">03 · The product</p>
+  <h1 style="font-size:96px; max-width:1500px;">A tour of the working prototype</h1>
+  <p style="margin-top:40px; font-size:32px; color:#c7cdf0; max-width:1300px;">Built and tested end to end: demo calendar and real Google Calendar, Gemini assistant, cards, briefing, insights and direct editing.</p>
+</section>
+
+<!-- 16 · Main screen -->
+<section class="slide alt">
+  <p class="eyebrow">03 · The product</p>
+  <h2>The main screen</h2>
+  <div class="row" style="gap:40px; flex:1; align-items:flex-start;">
+    <img class="shot" src="img/main.jpg" alt="Week grid colour-coded by meeting type, with the daily briefing in the assistant panel" style="width:1180px; height:auto;">
+    <div class="col grow" style="gap:26px; padding-top:6px;">
+      <div><h3 style="font-size:30px;">Colour-coded week</h3><p style="font-size:24px;">Team, 1:1, external, focus and interview; unanswered invitations outlined.</p></div>
+      <div><h3 style="font-size:30px;">Daily briefing</h3><p style="font-size:24px;">Load, free time, clashes and waiting invitations, computed without AI.</p></div>
+      <div><h3 style="font-size:30px;">One click to the assistant</h3><p style="font-size:24px;">“Fix clashes” names the exact meetings and dates for Gemini.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>16</span></div>
+</section>
+
+<!-- 17 · Cards in action -->
+<section class="slide">
+  <p class="eyebrow">03 · The product</p>
+  <h2>The assistant at work</h2>
+  <div class="row" style="gap:56px; flex:1; align-items:flex-start;">
+    <div class="row" style="gap:28px; align-items:flex-start;">
+      <img class="shot" src="img/conflict.png" alt="The assistant explains why to decline an unanswered invitation and shows a Reply to invitation card" style="width:360px; height:auto;">
+      <div class="col" style="width:360px; gap:14px;"><h3>Clash fixed</h3><p style="font-size:24px;">It explains which event should give way and why, then shows a reply card. Nothing is sent until you press Decline.</p></div>
+    </div>
+    <div class="row" style="gap:28px; align-items:flex-start;">
+      <img class="shot" src="img/focus.png" alt="Two Focus time cards and a Confirm all button" style="width:360px; height:auto;">
+      <div class="col" style="width:360px; gap:14px;"><h3>Focus protected</h3><p style="font-size:24px;">One card per focus block in the earliest free stretch; edit any of them, or “Confirm all”.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>17</span></div>
+</section>
+
+<!-- 18 · Insights and editing -->
+<section class="slide alt">
+  <p class="eyebrow">03 · The product</p>
+  <h2>Insights and direct editing</h2>
+  <div class="row" style="gap:40px; flex:1; align-items:flex-start;">
+    <div class="col" style="gap:20px; width:980px;">
+      <img class="shot" src="img/insights.jpg" alt="Insights tab: meeting, focus and free time, meeting time per day, time by type" style="width:980px; height:auto;">
+      <p style="font-size:24px;"><span class="k">Insights:</span> meeting vs focus vs free time, time by type and the busiest day. Chart colours checked for colour-blind readers and contrast.</p>
+    </div>
+    <div class="col grow" style="gap:20px;">
+      <img class="shot" src="img/edit.jpg" alt="Edit event dialog with title, date, times, location, notes and guests" style="width:100%; height:auto;">
+      <p style="font-size:24px;"><span class="k">Direct editing:</span> click to edit, drag to move or resize, drag across empty time to create.</p>
+    </div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>18</span></div>
+</section>
+
+<!-- 19 · Section: judgement -->
+<section class="slide statement">
+  <p class="eyebrow" style="color:#c9c3ff;">04 · The judgement</p>
+  <h1 style="font-size:96px; max-width:1500px;">Trade-offs, trust and what comes next</h1>
+</section>
+
+<!-- 20 · Trade-offs -->
+<section class="slide">
+  <p class="eyebrow">04 · The judgement</p>
+  <h2>Key decisions and their costs</h2>
+  <table style="font-size:26px;">
+    <tr><th style="width:25%">Decision</th><th style="width:40%">Why</th><th>Cost / revisit</th></tr>
+    <tr><td>Gemini</td><td>Fits a Google brief; function calling and streaming; free tier</td><td>Quotas and overload; mitigated by fallbacks, paid tier for real use</td></tr>
+    <tr><td>Briefing &amp; insights without AI</td><td>Instant, free, always correct, works when the AI is down</td><td>Less natural wording; the assistant is one click away</td></tr>
+    <tr><td>No database</td><td>Encrypted cookie session; demo data in memory</td><td>Demo resets on restart; real data lives in Google Calendar</td></tr>
+    <tr><td>Stateless chat</td><td>Client sends the text history; nothing stored on the server</td><td>Card outcomes are written into the history to compensate</td></tr>
+    <tr><td>One card per change</td><td>Each change can be checked, edited or rejected alone</td><td>More clicks for big batches, eased by “Confirm all”</td></tr>
+    <tr><td>Invitations on confirm</td><td>Behaves like a real calendar</td><td>Real emails go out, so the card shows the change first</td></tr>
+  </table>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>20</span></div>
+</section>
+
+<!-- 21 · Trust -->
+<section class="slide alt">
+  <p class="eyebrow">04 · The judgement</p>
+  <h2>Trust, safety and privacy</h2>
+  <div class="row" style="gap:24px; flex:1;">
+    <div class="col grow" style="gap:24px;">
+      <div class="card grow"><h3>No silent writes</h3><p>The AI cannot change the calendar. Only a confirmed card can, and only once.</p></div>
+      <div class="card grow"><h3>Prompt injection contained</h3><p>Invitation text from other people reaches the model. At worst it makes the assistant <i>propose</i> something odd, which you see and reject.</p></div>
+    </div>
+    <div class="col grow" style="gap:24px;">
+      <div class="card grow"><h3>Minimal Google permissions</h3><p>Events and free/busy only. No contacts, no full calendar control, nothing in Google’s restricted tier.</p></div>
+      <div class="card grow"><h3>Tokens handled carefully</h3><p>Only the refresh token, name and email in an encrypted, httpOnly cookie; access tokens stay in server memory.</p></div>
+    </div>
+    <div class="col grow" style="gap:24px;">
+      <div class="card grow"><h3>Abuse limits</h3><p>Chat, writes and demo starts are rate-limited: a public demo spends a real AI quota.</p></div>
+      <div class="card grow"><h3>Honest failure</h3><p>Unknown people, hidden calendars and busy models are said out loud, not guessed around.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>21</span></div>
+</section>
+
+<!-- 22 · Quality -->
+<section class="slide">
+  <p class="eyebrow">04 · The judgement</p>
+  <h2>Quality: tested where bugs would be silent</h2>
+  <div class="row" style="gap:28px;">
+    <div class="card grow"><p style="font:700 96px/1 'Space Grotesk'; color:var(--text);">65</p><p style="margin-top:12px;">automated tests across 8 suites</p></div>
+    <div class="card grow"><p style="font:700 96px/1 'Space Grotesk'; color:var(--text);">2</p><p style="margin-top:12px;">daylight-saving directions covered in the engine</p></div>
+    <div class="card grow"><p style="font:700 96px/1 'Space Grotesk'; color:var(--text);">0</p><p style="margin-top:12px;">secrets in the public repo’s history (scanned before every push)</p></div>
+  </div>
+  <div class="row" style="gap:28px; margin-top:28px; flex:1;">
+    <div class="card grow"><h3>What the tests cover</h3><p style="font-size:31px;">Slot finding and ranking, overlaps, back-to-back runs, the briefing, focus planning, collision-free bulk moves, proposals (idempotency, expiry, revisions), sessions, rate limits, and the Google provider against a fake API.</p></div>
+    <div class="card grow"><h3>How they were written</h3><p style="font-size:31px;">Expected answers worked out by hand first. Twice the code was right and my sum was wrong; the test comments record why. Every feature was also checked live against Gemini and in the browser.</p></div>
+  </div>
+  <div class="footer"><span>Next quality step: an evaluation suite of fixed requests with expected tool calls</span><span>22</span></div>
+</section>
+
+<!-- 23 · Metrics -->
+<section class="slide alt">
+  <p class="eyebrow">04 · The judgement</p>
+  <h2>How I would measure success</h2>
+  <table>
+    <tr><th style="width:42%">Metric</th><th>Why it matters</th></tr>
+    <tr><td>Time from request to confirmed booking</td><td>The core “10×” claim for scheduling</td></tr>
+    <tr><td>Card outcomes: confirmed, edited, cancelled</td><td>Whether the AI’s suggestions are actually good</td></tr>
+    <tr><td>Clashes resolved before the day they happen</td><td>The value of the proactive briefing</td></tr>
+    <tr><td>Focus hours per week against the goal</td><td>Whether the product protects time, not just fills it</td></tr>
+    <tr><td>Replies answered without a fallback model</td><td>AI reliability and cost</td></tr>
+  </table>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>23</span></div>
+</section>
+
+<!-- 24 · Roadmap -->
+<section class="slide">
+  <p class="eyebrow">04 · The judgement</p>
+  <h2>What I would build next</h2>
+  <div class="row" style="gap:28px; flex:1;">
+    <div class="card grow" style="border-top:4px solid var(--accent);"><p class="tag" style="color:var(--accent); margin-bottom:18px;">Next</p>
+      <h3>AI evaluation suite</h3><p>Fixed requests with expected tool calls, run on every prompt or model change.</p>
+      <h3 style="margin-top:28px;">Preferences</h3><p>Working hours, lunch, focus goal and buffers: the engine already takes them as inputs.</p></div>
+    <div class="card grow" style="border-top:4px solid var(--accent2);"><p class="tag" style="color:var(--accent2); margin-bottom:18px;">Soon</p>
+      <h3>All-day events &amp; out-of-office</h3><p>Shown in the grid and respected by scheduling.</p>
+      <h3 style="margin-top:28px;">Meeting preparation</h3><p>Agenda, last notes and related documents in the briefing, with explicit permission.</p></div>
+    <div class="card grow" style="border-top:4px solid var(--good);"><p class="tag" style="color:var(--good); margin-bottom:18px;">Later</p>
+      <h3>Proactive nudges</h3><p>“Thursday is back-to-back from 1 to 5. Move the design critique?”</p>
+      <h3 style="margin-top:28px;">Workspace &amp; production</h3><p>Organisation-wide free/busy, OAuth verification, shared session store, observability.</p></div>
+  </div>
+  <div class="footer"><span>CALENDAR.ai · Thought process</span><span>24</span></div>
+</section>
+
+<!-- 25 · Close -->
+<section class="slide" style="justify-content:center; background: radial-gradient(1200px 700px at 90% 0%, rgba(124,108,255,.25), transparent 60%), var(--bg);">
+  <p class="eyebrow">Thank you</p>
+  <h1 style="font-size:96px;">The calendar does the work.<br><span class="grad">You keep the control.</span></h1>
+  <div class="row" style="gap:20px; margin-top:64px;">
+    <span class="pill" style="font-size:26px; padding:14px 24px;">Code · github.com/anandprabhat15/CALENDAR.ai</span>
+    <span class="pill" style="font-size:26px; padding:14px 24px;">Write-up · docs/THOUGHT_PROCESS.md</span>
+  </div>
+  <p style="margin-top:28px; font-size:26px;">Anand Prabhat</p>
+</section>
+
+</body>
+</html>
