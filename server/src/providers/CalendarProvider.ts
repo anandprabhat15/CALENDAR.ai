@@ -1,4 +1,4 @@
-import type { Attendee, CalendarEvent } from "@calendar-ai/shared";
+import type { Attendee, CalendarEvent, RsvpResponse } from "@calendar-ai/shared";
 import type { Interval } from "../engine/index.js";
 
 export interface TimeRange {
@@ -46,4 +46,7 @@ export interface CalendarProvider {
 
   /** Throws if the event doesn't exist. */
   deleteEvent(id: string): Promise<void>;
+
+  /** Answers an invitation as the user. Throws if the user isn't on the guest list. */
+  respond(id: string, response: RsvpResponse): Promise<CalendarEvent>;
 }

@@ -5,3 +5,5 @@ export * from "./workingHours.js";
 export * from "./slots.js";
 export * from "./rank.js";
 export * from "./events.js";
+export * from "./categories.js";
+export * from "./day.js";

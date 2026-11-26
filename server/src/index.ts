@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
   ApiError,
+  BriefingResponse,
   ChatStreamEvent,
   EventResponse,
   EventsResponse,
@@ -16,6 +17,7 @@ import express from "express";
 import { DateTime, IANAZone } from "luxon";
 import { z } from "zod";
 import { ModelTimeoutError, runAgent } from "./agent/agent.js";
+import { buildBriefing } from "./briefing.js";
 import { config } from "./config.js";
 import { GOOGLE_SCOPES, oauthClient } from "./googleAuth.js";
 import { ProposalError } from "./proposals.js";
@@ -186,7 +188,15 @@ const requireWorkspace: express.RequestHandler = async (req, res, next) => {
   res.locals.workspace = workspaces.get(active);
   next();
 };
-app.use(["/api/events", "/api/chat", "/api/proposals"], requireWorkspace);
+app.use(["/api/events", "/api/chat", "/api/proposals", "/api/briefing"], requireWorkspace);
+
+// The daily briefing: computed from the calendar, no AI call, so it's instant and free.
+app.get("/api/briefing", async (req, res) => {
+  const zone = timeZone.safeParse(req.query.timeZone);
+  if (!zone.success) return badRequest(res, "unknown time zone");
+  const body: BriefingResponse = { briefing: await buildBriefing(res.locals.workspace.provider, DateTime.now().setZone(zone.data)) };
+  res.json(body);
+});
 
 app.get("/api/events", async (req, res) => {
   const query = eventsQuery.safeParse(req.query);

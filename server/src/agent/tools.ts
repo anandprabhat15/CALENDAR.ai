@@ -1,12 +1,15 @@
 import type { Attendee, CalendarEvent, Proposal, ProposalEdit } from "@calendar-ai/shared";
 import { DateTime } from "luxon";
 import { z } from "zod";
+import { buildBriefing } from "../briefing.js";
 import {
   DEFAULT_WORKING_HOURS,
   type Interval,
   busyFromEvents,
+  categorize,
   findFreeSlots,
   findOverlaps,
+  myResponse,
   overlaps,
   parseClock,
   rankSlots,
@@ -98,6 +101,7 @@ function describeEvent(event: CalendarEvent, timeZone: string) {
     attendees: event.attendees.filter((a) => !a.self).map(nameOf),
     location: event.location,
     agenda: event.description ?? null,
+    my_response: myResponse(event) ?? null, // "needsAction" = an invitation not answered yet
   };
 }
 
@@ -434,4 +438,139 @@ const proposeDelete = defineTool({
   },
 });
 
-export const tools: Tool[] = [listEvents, findFreeSlotsTool, checkConflicts, proposeCreate, proposeUpdate, proposeDelete];
+// ---------- Briefing, conflict fixes and invitations ----------
+
+const dayBriefing = defineTool({
+  name: "get_day_briefing",
+  description:
+    "Summary of the user's day (today, or the next working day after hours): meeting load, free time, back-to-back runs, " +
+    "meetings without an agenda, plus double bookings and unanswered invitations in the next 7 days.",
+  status: "Preparing your briefing…",
+  schema: z.object({}),
+  async run(_args, { provider, now }) {
+    return { briefing: await buildBriefing(provider, now) };
+  },
+});
+
+/**
+ * How costly an event is to move: an unanswered invitation is easiest (just decline it), then
+ * meetings with fewer people; customer meetings are the last thing to move.
+ */
+function moveCost(event: CalendarEvent): number {
+  if (myResponse(event) === "needsAction") return -100;
+  const others = event.attendees.filter((a) => !a.self).length;
+  return others * 10 + (categorize(event) === "external" ? 50 : 0);
+}
+
+/** The best new times for one event, keeping its length and checking everyone in it. */
+async function alternativesFor(ctx: ToolContext, event: CalendarEvent) {
+  const { provider, timeZone, now } = ctx;
+  const original = { start: Date.parse(event.start), end: Date.parse(event.end) };
+  const dayStart = DateTime.fromMillis(original.start, { zone: timeZone }).startOf("day");
+  const range = { start: Math.max(dayStart.toMillis(), now.toMillis()), end: dayStart.plus({ days: 4 }).toMillis() };
+  const people = event.attendees.filter((a) => !a.self);
+
+  const own = busyFromEvents(
+    (await provider.listEvents(toTimeRange(range))).filter((e) => e.id !== event.id),
+    provider.self.email,
+  );
+  const theirs = [...(await provider.getBusy(people.map((p) => p.email), toTimeRange(range))).values()]
+    .flat()
+    .filter((i) => !(i.start === original.start && i.end === original.end)); // the event itself
+  const candidates = findFreeSlots({
+    range,
+    durationMinutes: (original.end - original.start) / 60_000,
+    busy: [...own, ...theirs],
+    timeZone,
+    workingHours: DEFAULT_WORKING_HOURS,
+  });
+  return rankSlots(candidates, { timeZone, busy: own }).map((s) => ({ ...describeSpan(s.start, s.end, timeZone), reasons: s.reasons }));
+}
+
+const suggestConflictFixes = defineTool({
+  name: "suggest_conflict_fixes",
+  description:
+    "For each upcoming double booking between two dates (inclusive), decide which event should give way and how: " +
+    "decline an unanswered invitation, or move an event (with ranked new times that suit everyone in it). " +
+    "Call this before proposing fixes for conflicts; then use propose_rsvp or propose_update_event.",
+  status: "Working out how to fix the clashes…",
+  schema: z.object(dateRange),
+  async run(args, ctx) {
+    const range = dayRange(args.start_date, args.end_date, ctx.timeZone);
+    if (!range.ok) return { error: range.error };
+    const events = (await ctx.provider.listEvents(toTimeRange(range.range))).filter((e) => myResponse(e) !== "declined");
+    const upcoming = findOverlaps(events).filter((o) => o.end > ctx.now.toMillis());
+
+    const fixes = [];
+    for (const { a, b } of upcoming) {
+      const [keep, give] = moveCost(a) <= moveCost(b) ? [b, a] : [a, b];
+      const conflict = [a.title, b.title];
+      const event = { id: give.id, ...describeSpan(Date.parse(give.start), Date.parse(give.end), ctx.timeZone), title: give.title };
+      if (myResponse(give) === "needsAction") {
+        fixes.push({ conflict, suggestion: "decline_invitation", event, keep: keep.title, reason: "You haven't accepted this invitation yet, so declining it frees the time without moving anyone." });
+        continue;
+      }
+      const reason =
+        categorize(keep) === "external"
+          ? `"${keep.title}" is with people outside your company, so it's the one to keep.`
+          : `"${give.title}" has fewer people to reschedule than "${keep.title}".`;
+      fixes.push({ conflict, suggestion: "move", event, keep: keep.title, reason, options: await alternativesFor(ctx, give) });
+    }
+    return { fixes, note: fixes.length === 0 ? "No upcoming conflicts in that range." : undefined };
+  },
+});
+
+const proposeRsvp = defineTool({
+  name: "propose_rsvp",
+  description: "Prepare a reply to an invitation (accept, decline or tentative) for the user to confirm. Does NOT send it.",
+  status: "Preparing your reply…",
+  schema: z.object({
+    event_id: z.string().min(1),
+    response: z.enum(["accepted", "declined", "tentative"]),
+  }),
+  async run(args, ctx) {
+    const event = await ctx.provider.getEvent(args.event_id);
+    if (!event) return { error: "No event with that id. Call list_events to get current ids." };
+    if (!event.attendees.some((a) => a.self)) return { error: "The user isn't a guest of this event, so there's nothing to reply to." };
+
+    const warnings: string[] = [];
+    if (args.response !== "declined") {
+      const slot = { start: Date.parse(event.start), end: Date.parse(event.end) };
+      for (const other of await ctx.provider.listEvents(toTimeRange(slot))) {
+        if (other.id === event.id || myResponse(other) === "declined") continue;
+        const span = describeSpan(Date.parse(other.start), Date.parse(other.end), ctx.timeZone);
+        warnings.push(`Overlaps "${other.title}" (${span.start}–${span.end})`);
+      }
+    }
+    const proposal = ctx.proposals.create(
+      {
+        action: "rsvp",
+        response: args.response,
+        title: event.title,
+        start: event.start,
+        end: event.end,
+        attendees: event.attendees.filter((a) => !a.self).map(nameOf),
+        location: event.location,
+        description: event.description,
+        warnings,
+      },
+      async () => {
+        await ctx.provider.respond(event.id, args.response);
+      },
+    );
+    ctx.onProposal(proposal);
+    return proposed(proposal);
+  },
+});
+
+export const tools: Tool[] = [
+  listEvents,
+  findFreeSlotsTool,
+  checkConflicts,
+  dayBriefing,
+  suggestConflictFixes,
+  proposeCreate,
+  proposeUpdate,
+  proposeDelete,
+  proposeRsvp,
+];

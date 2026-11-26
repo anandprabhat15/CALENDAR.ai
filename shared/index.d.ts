@@ -84,9 +84,41 @@ export type ChatStreamEvent =
   | { type: "done" }
   | { type: "error"; message: string };
 
+// ---- Daily briefing (computed by code, no AI call) ----
+
+export interface BriefingEntry {
+  id: string;
+  title: string;
+  /** ISO 8601 with offset, in the user's time zone */
+  start: string;
+  end: string;
+}
+
+export interface Briefing {
+  /** The day described: today, or the next working day once today's working hours are over. */
+  date: string;
+  label: string; // "Today", "Tomorrow" or a weekday
+  meetingCount: number;
+  meetingMinutes: number;
+  focusMinutes: number;
+  freeMinutes: number;
+  longestFree: { start: string; end: string } | null;
+  streaks: { start: string; end: string; titles: string[] }[];
+  noAgenda: BriefingEntry[];
+  /** Double bookings in the next 7 days. */
+  conflicts: { a: BriefingEntry; b: BriefingEntry; start: string; end: string }[];
+  /** Invitations in the next 7 days the user hasn't answered. */
+  pendingInvites: BriefingEntry[];
+}
+
+export interface BriefingResponse {
+  briefing: Briefing;
+}
+
 // ---- Proposals: every change the AI suggests waits for the user's confirmation ----
 
-export type ProposalAction = "create" | "update" | "delete";
+export type ProposalAction = "create" | "update" | "delete" | "rsvp";
+export type RsvpResponse = "accepted" | "declined" | "tentative";
 export type ProposalStatus = "pending" | "confirmed" | "cancelled" | "expired" | "failed";
 
 export interface Proposal {
@@ -105,6 +137,8 @@ export interface Proposal {
   description?: string;
   /** Problems the user should know about before confirming, e.g. "Overlaps Sprint planning". */
   warnings: string[];
+  /** For rsvp proposals: the reply that will be sent. */
+  response?: RsvpResponse;
   /** ISO time after which the proposal can no longer be confirmed. */
   expiresAt: string;
 }

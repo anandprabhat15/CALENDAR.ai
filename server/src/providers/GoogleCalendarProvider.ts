@@ -1,4 +1,4 @@
-import type { Attendee, CalendarEvent, ResponseStatus } from "@calendar-ai/shared";
+import type { Attendee, CalendarEvent, ResponseStatus, RsvpResponse } from "@calendar-ai/shared";
 import { type auth, calendar, type calendar_v3 } from "@googleapis/calendar";
 import type { Interval } from "../engine/index.js";
 import type { CalendarProvider, EventChanges, NewEvent, TimeRange } from "./CalendarProvider.js";
@@ -165,6 +165,22 @@ export class GoogleCalendarProvider implements CalendarProvider {
 
   async deleteEvent(id: string): Promise<void> {
     await this.call(() => this.api.events.delete({ calendarId: PRIMARY, eventId: id, sendUpdates: "all" }));
+  }
+
+  async respond(id: string, response: RsvpResponse): Promise<CalendarEvent> {
+    const { data } = await this.call(() => this.api.events.get({ calendarId: PRIMARY, eventId: id }));
+    const attendees = data.attendees ?? [];
+    if (!attendees.some((a) => a.self)) throw new Error("You're not a guest of this event");
+    // Guests change only their own entry; the organizer sees the reply on the event.
+    const { data: updated } = await this.call(() =>
+      this.api.events.patch({
+        calendarId: PRIMARY,
+        eventId: id,
+        sendUpdates: "none",
+        requestBody: { attendees: attendees.map((a) => (a.self ? { ...a, responseStatus: response } : a)) },
+      }),
+    );
+    return this.mapped(updated);
   }
 
   private mapped(data: calendar_v3.Schema$Event): CalendarEvent {
