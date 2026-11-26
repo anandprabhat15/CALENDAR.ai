@@ -17,9 +17,11 @@ import { DateTime, IANAZone } from "luxon";
 import { z } from "zod";
 import { ModelTimeoutError, runAgent } from "./agent/agent.js";
 import { config } from "./config.js";
+import { GOOGLE_SCOPES, oauthClient } from "./googleAuth.js";
 import { ProposalError } from "./proposals.js";
+import { CalendarAuthError } from "./providers/GoogleCalendarProvider.js";
 import { type SessionData, getSession } from "./session.js";
-import { type Workspace, Workspaces } from "./workspaces.js";
+import { type Workspace, type WorkspaceSession, Workspaces } from "./workspaces.js";
 
 declare global {
   namespace Express {
@@ -53,6 +55,8 @@ function badRequest(res: express.Response, error: string) {
 }
 
 const app = express();
+// On Render the app sits behind a proxy; trust it so req.protocol reports https.
+if (config.isProduction) app.set("trust proxy", 1);
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
@@ -61,20 +65,22 @@ app.get("/api/health", (_req, res) => {
 
 // ---- Sessions: who is this visitor, and which calendar do they work with?
 
-type ActiveSession = Required<Pick<SessionData, "id" | "mode" | "timeZone">>;
-
-function activeSession(session: SessionData): ActiveSession | null {
-  return session.id && session.mode && session.timeZone ? { id: session.id, mode: session.mode, timeZone: session.timeZone } : null;
+function activeSession(session: SessionData): WorkspaceSession | null {
+  if (!session.id || !session.mode || !session.timeZone) return null;
+  if (session.mode === "google" && !session.google) return null;
+  return { id: session.id, mode: session.mode, timeZone: session.timeZone, google: session.google };
 }
 
-function describeSession(session: ActiveSession): SessionInfo {
+function describeSession(session: WorkspaceSession): SessionInfo {
   const self = workspaces.get(session).provider.self;
   return { mode: session.mode, timeZone: session.timeZone, user: { name: self.name ?? self.email, email: self.email } };
 }
 
+const googleEnabled = Boolean(config.google);
+
 app.get("/api/session", async (req, res) => {
   const active = activeSession(await getSession(req, res));
-  const body: SessionResponse = { session: active && describeSession(active), googleEnabled: false };
+  const body: SessionResponse = { session: active && describeSession(active), googleEnabled };
   res.json(body);
 });
 
@@ -88,8 +94,78 @@ app.post("/api/session/demo", async (req, res) => {
   session.mode = "demo";
   session.timeZone = input.data.timeZone;
   await session.save();
-  const body: SessionResponse = { session: describeSession(activeSession(session)!), googleEnabled: false };
+  const body: SessionResponse = { session: describeSession(activeSession(session)!), googleEnabled };
   res.json(body);
+});
+
+// ---- Sign in with Google (OAuth 2.0 authorization-code flow, done server-side)
+
+/** Where Google sends the browser back: this same host, so it works through the Vite proxy too. */
+function callbackUrl(req: express.Request): string {
+  return `${req.protocol}://${req.get("host")}/api/auth/google/callback`;
+}
+
+app.get("/api/auth/google", async (req, res) => {
+  if (!config.google) {
+    res.status(404).json({ error: "Google sign-in isn't configured on this server." } satisfies ApiError);
+    return;
+  }
+  const session = await getSession(req, res);
+  // A random value Google hands back unchanged; the callback rejects anything else (CSRF).
+  session.oauthState = randomUUID();
+  const zone = timeZone.safeParse(req.query.timeZone);
+  session.oauthTimeZone = zone.success ? zone.data : "UTC";
+  await session.save();
+
+  const url = oauthClient(callbackUrl(req)).generateAuthUrl({
+    access_type: "offline", // we want a refresh token
+    prompt: "consent", // Google only returns one on consent
+    include_granted_scopes: true,
+    scope: GOOGLE_SCOPES,
+    state: session.oauthState,
+  });
+  res.redirect(url);
+});
+
+app.get("/api/auth/google/callback", async (req, res) => {
+  const session = await getSession(req, res);
+  const expected = session.oauthState;
+  const zone = session.oauthTimeZone ?? "UTC";
+  delete session.oauthState;
+  delete session.oauthTimeZone;
+
+  const fail = async (reason: "denied" | "scopes" | "failed") => {
+    await session.save();
+    res.redirect(`/?auth_error=${reason}`);
+  };
+
+  const { code, state, error } = req.query;
+  if (error === "access_denied") return fail("denied");
+  if (typeof code !== "string" || !expected || state !== expected) return fail("failed");
+
+  try {
+    const client = oauthClient(callbackUrl(req));
+    const { tokens } = await client.getToken(code);
+    // With granular consent the user may untick the calendar permission; without it the app can't work.
+    const granted = tokens.scope?.split(" ") ?? [];
+    if (!granted.includes("https://www.googleapis.com/auth/calendar.events")) return fail("scopes");
+    if (!tokens.refresh_token || !tokens.id_token) throw new Error("Google didn't return the expected tokens");
+
+    const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: config.google!.clientId });
+    const profile = ticket.getPayload();
+    if (!profile?.email) throw new Error("Google didn't share an email address");
+
+    if (session.id) workspaces.drop(session.id);
+    session.id = randomUUID();
+    session.mode = "google";
+    session.timeZone = zone;
+    session.google = { refreshToken: tokens.refresh_token, email: profile.email, name: profile.name };
+    await session.save();
+    res.redirect("/");
+  } catch (err) {
+    console.error("Google sign-in failed:", err instanceof Error ? err.message : err);
+    return fail("failed");
+  }
 });
 
 app.post("/api/session/logout", async (req, res) => {
@@ -271,6 +347,15 @@ app.post("/api/proposals/:id/revise", (req, res) => {
   return respondWithProposal(res, () => res.locals.workspace.proposals.revise(req.params.id, edit.data));
 });
 
+// A revoked or expired Google sign-in: end the session so the app returns to the welcome screen.
+const handleErrors: express.ErrorRequestHandler = async (err, req, res, next) => {
+  if (!(err instanceof CalendarAuthError) || res.headersSent) return next(err);
+  const session = await getSession(req, res);
+  if (session.id) workspaces.drop(session.id);
+  session.destroy();
+  res.status(401).json({ error: "Your Google sign-in has expired. Please sign in again." } satisfies ApiError);
+};
+
 // In production the built client is served by this same server, so the app is one process on one origin.
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../client/dist");
 if (fs.existsSync(clientDist)) {
@@ -281,6 +366,8 @@ if (fs.existsSync(clientDist)) {
     res.sendFile(path.join(clientDist, "index.html"));
   });
 }
+
+app.use(handleErrors);
 
 app.listen(config.port, () => {
   console.log(`CALENDAR.ai server running on http://localhost:${config.port}`);

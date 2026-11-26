@@ -8,6 +8,14 @@ export interface SessionData {
   mode?: "demo" | "google";
   /** IANA zone of the visitor's browser; the demo calendar is laid out in it. */
   timeZone?: string;
+  /**
+   * Google mode only. The refresh token lets the server get fresh access tokens; access tokens
+   * themselves stay in server memory and never go in the cookie.
+   */
+  google?: { refreshToken: string; email: string; name?: string };
+  /** Set while a Google sign-in is in progress: the anti-forgery value and the browser's zone. */
+  oauthState?: string;
+  oauthTimeZone?: string;
 }
 
 const options = {

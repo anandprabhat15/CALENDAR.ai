@@ -26,10 +26,18 @@ function sessionSecret(): string {
   return randomBytes(32).toString("hex");
 }
 
+/** OAuth client for "Sign in with Google", or undefined when not configured. */
+function google(): { clientId: string; clientSecret: string } | undefined {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  return clientId && clientSecret ? { clientId, clientSecret } : undefined;
+}
+
 export const config = {
   port: num("PORT", 3001),
   isProduction,
   sessionSecret: sessionSecret(),
+  google: google(),
   // Longest range one events request may ask for, so a client can't ask for years of data.
   maxRangeDays: 62,
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() || undefined,
