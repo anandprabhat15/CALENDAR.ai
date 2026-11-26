@@ -14,7 +14,11 @@
 
 ![CALENDAR.ai: week view with focus blocks the assistant booked, and the Insights tab](docs/screenshot.jpg)
 
-**[Read the thought process →](docs/THOUGHT_PROCESS.md)**
+### [Live demo: calendar-ai-ini8.onrender.com](https://calendar-ai-ini8.onrender.com)
+
+<sub>Choose “Try the demo calendar”. Hosted on Render's free plan: after a quiet spell the first load can take up to a minute.</sub>
+
+**[Read the thought process →](docs/THOUGHT_PROCESS.md)** · **[Presentation (PDF) →](docs/CALENDAR.ai-Thought-Process.pdf)**
 
 </div>
 

@@ -10,7 +10,7 @@ This is a standalone repo. It shares no code with shareX or any other project in
 
 **Status: all planned phases (0–8) are built.** Still open:
 - a live Google sign-in test by the owner (the secret is now in `.env`)
-- deploying to Render, which needs the owner's Render login
+- Render deploy: done on 2026-11-26. It's live at https://calendar-ai-ini8.onrender.com: a Blueprint from the public repo URL (no GitHub app connected), so it does NOT auto-deploy on push. Redeploy from the Render dashboard (Manual Deploy), as with shareX. The env vars were entered by the owner in Render. The OAuth client has the live callback URL as its third redirect URI.
 
 The deliverables are the app and [docs/THOUGHT_PROCESS.md](docs/THOUGHT_PROCESS.md), written for the assignment reviewers. Keep that document consistent with the code (test count, features, limitations). The original plan is in [docs/PLAN.md](docs/PLAN.md). The README's roadmap lists what's next: an AI eval suite, a preferences screen, all-day events, meeting prep.
 
