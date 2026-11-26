@@ -9,6 +9,7 @@ import type {
   Proposal,
   ProposalEdit,
   ProposalResponse,
+  SessionResponse,
 } from "@calendar-ai/shared";
 
 const jsonBody = (method: string, body: unknown): RequestInit => ({
@@ -17,14 +18,41 @@ const jsonBody = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ApiError | null;
-    throw new Error(body?.error ?? `Request failed (${res.status})`);
-  }
-  return res.json() as Promise<T>;
+// Called when the server says the session is gone (expired, signed out elsewhere, server
+// restarted without a fixed SESSION_SECRET), so the app can go back to the welcome screen.
+let onUnauthorized: () => void = () => {};
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler;
 }
+
+/** fetch that turns error responses into Errors carrying the server's message. */
+async function request(url: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.ok) return res;
+  if (res.status === 401) onUnauthorized();
+  const body = (await res.json().catch(() => null)) as ApiError | null;
+  throw new Error(body?.error ?? `Request failed (${res.status})`);
+}
+
+async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  return (await request(url, init)).json() as Promise<T>;
+}
+
+// ---- Session
+
+export function fetchSession(): Promise<SessionResponse> {
+  return getJson<SessionResponse>("/api/session");
+}
+
+export function startDemo(timeZone: string): Promise<SessionResponse> {
+  return getJson<SessionResponse>("/api/session/demo", jsonBody("POST", { timeZone }));
+}
+
+export async function signOut(): Promise<void> {
+  await request("/api/session/logout", { method: "POST" });
+}
+
+// ---- Calendar
 
 /** start and end are ISO 8601 strings with an offset. */
 export async function fetchEvents(start: string, end: string): Promise<CalendarEvent[]> {
@@ -44,11 +72,7 @@ export async function updateEvent(id: string, changes: Partial<EventFields>): Pr
 }
 
 export async function deleteEvent(id: string): Promise<void> {
-  const res = await fetch(`/api/events/${encodeURIComponent(id)}`, { method: "DELETE" });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ApiError | null;
-    throw new Error(body?.error ?? `Request failed (${res.status})`);
-  }
+  await request(`/api/events/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** Edits a pending card. Returns the replacement proposal (it has a new ID). */
@@ -72,17 +96,9 @@ export async function cancelProposal(id: string): Promise<Proposal> {
  * Sends the conversation and calls onEvent for each Server-Sent Event in the reply.
  * EventSource only supports GET, so this reads the POST response body as a stream instead.
  */
-export async function streamChat(request: ChatRequest, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal) {
-  const res = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-    signal,
-  });
-  if (!res.ok || !res.body) {
-    const body = (await res.json().catch(() => null)) as ApiError | null;
-    throw new Error(body?.error ?? `Request failed (${res.status})`);
-  }
+export async function streamChat(chat: ChatRequest, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal) {
+  const res = await request("/api/chat", { ...jsonBody("POST", chat), signal });
+  if (!res.body) throw new Error("The reply couldn't be read.");
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

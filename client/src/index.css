@@ -119,6 +119,137 @@ body {
   font-weight: 600;
 }
 
+.header-button {
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.header-button:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.app-message {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  color: var(--muted);
+}
+
+/* ---------- Welcome ---------- */
+
+.welcome {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.welcome-card {
+  width: min(560px, 100%);
+  padding: 36px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: rgba(17, 23, 37, 0.85);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.welcome-brand h1 {
+  font-size: 26px;
+}
+
+.welcome-tagline {
+  margin: 18px 0 22px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.welcome-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-highlights li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+}
+
+.welcome-highlights strong {
+  font-size: 14px;
+}
+
+.welcome-highlights span {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.welcome-actions .primary,
+.welcome-actions .secondary {
+  padding: 11px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.welcome-actions .primary {
+  border: none;
+  background: var(--gradient);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(124, 108, 255, 0.35);
+}
+
+.welcome-actions .primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.welcome-actions .secondary {
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+.welcome-actions .secondary.disabled {
+  color: var(--faint);
+  cursor: default;
+  font-weight: 500;
+}
+
+.welcome-note {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+.welcome-error {
+  margin: 10px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
 .app-main {
   display: flex;
   flex: 1;

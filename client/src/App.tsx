@@ -1,12 +1,40 @@
-import { useState } from "react";
+import type { SessionResponse } from "@calendar-ai/shared";
+import { useEffect, useState } from "react";
+import { fetchSession, setUnauthorizedHandler, signOut, startDemo } from "./api";
 import CalendarView from "./components/CalendarView";
 import ChatPanel from "./components/ChatPanel";
 import { SparkleIcon } from "./components/Icons";
+import Welcome from "./components/Welcome";
 import { eventKinds } from "./eventKind";
+import { browserTimeZone } from "./format";
 
 export default function App() {
+  // undefined while the first check runs; then the server's answer.
+  const [state, setState] = useState<SessionResponse | undefined>();
+  const [loadError, setLoadError] = useState<string | null>(null);
   // Bumped after the user confirms a change, so the calendar reloads its events.
   const [calendarVersion, setCalendarVersion] = useState(0);
+
+  useEffect(() => {
+    fetchSession()
+      .then(setState)
+      .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Couldn't reach the server."));
+    // Any 401 later (session expired or ended elsewhere) returns to the welcome screen.
+    setUnauthorizedHandler(() => setState((s) => (s ? { ...s, session: null } : s)));
+  }, []);
+
+  if (loadError) return <div className="app-message">{loadError}</div>;
+  if (!state) return <div className="app-message">Loading…</div>;
+
+  const { session } = state;
+  if (!session) {
+    return <Welcome googleEnabled={state.googleEnabled} onStartDemo={async () => setState(await startDemo(browserTimeZone))} />;
+  }
+
+  async function onSignOut() {
+    await signOut().catch(() => {}); // leaving anyway
+    setState((s) => (s ? { ...s, session: null } : s));
+  }
 
   return (
     <div className="app">
@@ -20,13 +48,17 @@ export default function App() {
           </h1>
         </div>
         <div className="header-right">
-          <span className="pill">Demo calendar</span>
-          <span className="avatar" title="You">
-            Y
+          <span className="pill">{session.mode === "demo" ? "Demo calendar" : session.user.email}</span>
+          <span className="avatar" title={session.user.name}>
+            {session.user.name.charAt(0).toUpperCase()}
           </span>
+          <button type="button" className="header-button" onClick={() => void onSignOut()}>
+            {session.mode === "demo" ? "Exit demo" : "Sign out"}
+          </button>
         </div>
       </header>
-      <main className="app-main">
+      {/* Keyed by the user, so switching sessions starts a fresh chat and calendar. */}
+      <main className="app-main" key={session.user.email + session.mode}>
         <section className="panel calendar-pane">
           <ul className="legend">
             {eventKinds.map(({ kind, label }) => (
