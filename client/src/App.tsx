@@ -14,6 +14,12 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   // Bumped after the user confirms a change, so the calendar reloads its events.
   const [calendarVersion, setCalendarVersion] = useState(0);
+  // Set when the server sends us back from a Google sign-in that didn't complete.
+  const [authError] = useState(() => new URLSearchParams(window.location.search).get("auth_error"));
+
+  useEffect(() => {
+    if (authError) window.history.replaceState(null, "", "/"); // tidy the address bar
+  }, [authError]);
 
   useEffect(() => {
     fetchSession()
@@ -28,7 +34,13 @@ export default function App() {
 
   const { session } = state;
   if (!session) {
-    return <Welcome googleEnabled={state.googleEnabled} onStartDemo={async () => setState(await startDemo(browserTimeZone))} />;
+    return (
+      <Welcome
+        googleEnabled={state.googleEnabled}
+        authError={authError}
+        onStartDemo={async () => setState(await startDemo(browserTimeZone))}
+      />
+    );
   }
 
   async function onSignOut() {

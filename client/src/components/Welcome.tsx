@@ -1,10 +1,19 @@
 import { useState } from "react";
+import { browserTimeZone } from "../format";
 import { SparkleIcon } from "./Icons";
 
 interface Props {
   googleEnabled: boolean;
   onStartDemo: () => Promise<void>;
+  /** Why the last Google sign-in didn't complete, from the ?auth_error= the server redirects with. */
+  authError?: string | null;
 }
+
+const authErrors: Record<string, string> = {
+  denied: "Google sign-in was cancelled.",
+  scopes: "CALENDAR.ai needs permission to view and edit your calendar events. Please allow it when signing in.",
+  failed: "Google sign-in didn't complete. Please try again.",
+};
 
 const highlights = [
   { title: "Find time in one sentence", text: "“30 minutes with Priya and Rahul next week, not before 11”: ranked options with reasons." },
@@ -13,7 +22,7 @@ const highlights = [
 ];
 
 // First screen: try a demo calendar, or connect a real Google Calendar.
-export default function Welcome({ googleEnabled, onStartDemo }: Props) {
+export default function Welcome({ googleEnabled, onStartDemo, authError }: Props) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,7 +64,8 @@ export default function Welcome({ googleEnabled, onStartDemo }: Props) {
             {starting ? "Starting…" : "Try the demo calendar"}
           </button>
           {googleEnabled ? (
-            <a className="secondary" href="/api/auth/google">
+            // A full page navigation: the server redirects to Google and back.
+            <a className="secondary" href={`/api/auth/google?timeZone=${encodeURIComponent(browserTimeZone)}`}>
               Sign in with Google
             </a>
           ) : (
@@ -64,7 +74,11 @@ export default function Welcome({ googleEnabled, onStartDemo }: Props) {
             </span>
           )}
         </div>
-        <p className="welcome-note">The demo is a realistic work week of your own, in your time zone. No account needed.</p>
+        <p className="welcome-note">
+          The demo is a realistic work week of your own, in your time zone. No account needed.
+          {googleEnabled && " With Google, changes you confirm go to your real calendar and invite your guests."}
+        </p>
+        {authError && <p className="welcome-error">{authErrors[authError] ?? authErrors.failed}</p>}
         {error && <p className="welcome-error">{error}</p>}
       </div>
     </div>
