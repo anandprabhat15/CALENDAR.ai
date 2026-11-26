@@ -8,11 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a standalone repo. It shares no code with shareX or any other project in `d:\CLAUDE\PROJECTS`.
 
-**Status: Phase 3 done**, plus direct editing. Built so far:
+**Status: Phase 4 part A done** (sessions). Part B, Google OAuth and `GoogleCalendarProvider`, is next and waits on the owner's Google Cloud setup (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`). Built so far:
 - workspaces, demo calendar, dark week grid, scheduling engine
 - Gemini agent with streaming chat and model fallback
 - propose → confirm bookings, with editable proposal cards
 - click, drag, resize and select-to-create in the grid
+- welcome screen, encrypted session cookie, one demo calendar per visitor in their own time zone
 
 Tested live against Gemini and in the browser. The full plan (features, architecture, stack with reasons, phases, gotchas) is in [docs/PLAN.md](docs/PLAN.md). Update this file as each phase lands.
 
@@ -82,7 +83,7 @@ Run a single test by name with `npm test -w server -- -t "daylight saving"`, or 
   - Gemini thinking is set low (`thinkingFor`: `LOW` for Gemini 3, budget 0 for 2.x), because nothing streams until thinking ends.
 - **Fixed, backend-owned tools.** The model only requests tools. Each tool's arguments are validated with a zod schema, which also generates the JSON schema sent to Gemini. Tools always act on the signed-in user's session, never on an ID the model supplies.
 - **`CalendarProvider` interface** ([server/src/providers/CalendarProvider.ts](server/src/providers/CalendarProvider.ts)) with `DemoCalendarProvider` (built) and `GoogleCalendarProvider` (Phase 4) implementations. Code outside `server/src/providers/` must not know which one is active. Grow the interface as phases need it. Write methods (`createEvent`, `updateEvent`, `deleteEvent`) may only be called from a proposal's `apply()`.
-- **The demo week has deliberate problems.** On Wednesday the interview overlaps the vendor demo, there's a back-to-back streak, and the interview has no agenda. Later features (conflict detection, briefing) are demonstrated against these, so keep them when editing the seeds. Seeds are laid out relative to the current week in `DEMO_TIME_ZONE` (default: the machine's zone).
+- **The demo week has deliberate problems.** On Wednesday the interview overlaps the vendor demo, there's a back-to-back streak, and the interview has no agenda. Later features (conflict detection, briefing) are demonstrated against these, so keep them when editing the seeds. Seeds are laid out relative to the current week, in the visitor's own time zone (sent when the demo starts).
 - **Agent** ([server/src/agent/](server/src/agent/)): `POST /api/chat` takes the full text history plus the browser's time zone (the server is stateless), and streams `ChatStreamEvent`s as SSE (`data: <json>\n\n`). The client reads them with `fetch` + a stream reader, because `EventSource` can't POST.
   - The loop in `agent.ts` uses `generateContentStream`. It runs up to `MAX_STEPS` model→tool rounds and sends the model's `parts` back **unchanged**, because Gemini needs its thought signatures returned. The tool calls of a turn aren't kept in the history sent next time; only the text is.
   - Overload handling, in `openStream`. Gemini 3.8 and 3.7 were often returning 503 "high demand" or hanging during development.
@@ -93,10 +94,12 @@ Run a single test by name with `npm test -w server -- -t "daylight saving"`, or 
     - The rest of a turn stays on the model that worked, because thought signatures don't carry over between models.
   - Tools (`tools.ts`) are built with `defineTool`: one zod schema becomes the JSON schema (`z.toJSONSchema(…, { io: "input" })`, so fields with defaults stay optional) and validates the model's arguments. Tools return plain objects; on a problem they return `{ error }` for the model to recover from, and they don't throw. Names are resolved with `provider.findPeople`, and an unknown or ambiguous name returns an error asking the user, rather than a guess.
   - `prompt.ts` gives the model a ready-made weekday→date table, so relative dates are looked up rather than calculated.
-- **Known gaps, to fix in Phase 4:**
-  - The demo calendar is laid out once, at startup, in the server's zone (`DEMO_TIME_ZONE`), while the chat uses the browser's zone. They match locally, but on Render (UTC) they won't.
-  - There's one global demo calendar and one proposal store, so every visitor shares them and confirmed changes are visible to all. Changes vanish when the server restarts.
-  - Fix: a per-session demo calendar in the visitor's zone, with proposals scoped to the session.
+- **Sessions and workspaces** ([session.ts](server/src/session.ts), [workspaces.ts](server/src/workspaces.ts)):
+  - The `calai_session` cookie is encrypted with iron-session, httpOnly, `sameSite: lax` (so it survives the redirect back from Google), and `secure` only in production. It holds `{ id, mode, timeZone }` and, in Part B, the Google tokens. No calendar data goes in it.
+  - `Workspaces` maps the session ID to `{ provider, proposals }` in memory. Each demo visitor gets their own `DemoCalendarProvider` in their own zone, and proposals are scoped to the session. Idle workspaces are dropped after 2 h and rebuilt on demand, so a restart gives demo visitors a fresh week.
+  - `requireWorkspace` guards `/api/events`, `/api/chat` and `/api/proposals` (401 without a session) and puts the workspace on `res.locals.workspace`. The client's `setUnauthorizedHandler` sends any 401 back to the welcome screen.
+  - Endpoints: `GET /api/session`, `POST /api/session/demo { timeZone }` (always starts a fresh demo) and `POST /api/session/logout`.
+  - `SESSION_SECRET` (32+ chars) is required when `NODE_ENV=production`. In development a random one is generated per start, which signs everyone out on restart.
 - **API inputs are validated with zod** at the route (see the `/api/events` query schema), and errors come back as `{ error }` (`ApiError` in shared).
 - In production Express serves the built client, so there's one process and one origin.
 

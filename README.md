@@ -9,7 +9,7 @@
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
 ![Gemini](https://img.shields.io/badge/Gemini-function%20calling-8e75ff?logo=googlegemini&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-38%20passing-2dd4bf)
+![Tests](https://img.shields.io/badge/tests-42%20passing-2dd4bf)
 
 ![CALENDAR.ai: week view with the assistant proposing to move a meeting](docs/screenshot.jpg)
 
@@ -107,11 +107,11 @@ Open <http://localhost:5173> and try one of the suggested questions.
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs the 38 tests (engine, tools, proposals) |
+| `npm test` | Runs the 42 tests (engine, tools, proposals, sessions) |
 | `npm run typecheck` | Type-checks server, tests and client |
 | `npm run build` then `npm start` | Production build; one process serves the API and the app |
 
-Optional settings in `.env`: `GEMINI_MODEL` and `GEMINI_FALLBACK_MODELS` (comma-separated), `DEMO_TIME_ZONE`, `PORT`.
+Optional settings in `.env`: `GEMINI_MODEL` and `GEMINI_FALLBACK_MODELS` (comma-separated), `PORT`, and `SESSION_SECRET` (32+ characters; required in production, otherwise a random one is used and sessions end when the server restarts).
 
 ## Project structure
 
@@ -135,7 +135,8 @@ docs/PLAN.md                 product thesis, architecture and phase plan
 - [x] Streaming Gemini assistant with read tools and model fallback
 - [x] Proposal cards: book, move, delete, edit before confirming
 - [x] Direct editing in the grid
-- [ ] Google sign-in and the real Google Calendar (OAuth 2.0), one demo calendar per visitor
+- [x] Welcome screen and encrypted sessions: one demo calendar per visitor, in their own time zone
+- [ ] Google sign-in and the real Google Calendar (OAuth 2.0)
 - [ ] Daily briefing and conflict resolution suggestions
 - [ ] Time insights and focus-time protection
 - [ ] Bulk changes ("move all my Friday 1:1s"), voice input
@@ -143,7 +144,7 @@ docs/PLAN.md                 product thesis, architecture and phase plan
 
 ## Known limitations
 
-- **Demo data lives in memory** and is shared by everyone using the same server; it resets on restart. Per-visitor demo calendars come with sign-in.
+- **Demo calendars live in memory.** Each visitor gets their own, but it resets when the server restarts or after two idle hours.
 - **Gemini's free tier has quotas.** When the main models are overloaded or out of quota, the first reply can take a while as the server falls back to lighter models; later replies are faster because failing models are skipped.
 - **Guests can't be edited by hand yet**; ask the assistant to book with people.
 
