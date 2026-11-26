@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a standalone repo. It shares no code with shareX or any other project in `d:\CLAUDE\PROJECTS`.
 
-**Status: Phase 4 part A done** (sessions). Part B, Google OAuth and `GoogleCalendarProvider`, is next and waits on the owner's Google Cloud setup (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`). Built so far:
+**Status: Phase 4 built** (sessions, Google sign-in and `GoogleCalendarProvider`). A live sign-in test is still pending: the owner has to put `GOOGLE_CLIENT_SECRET` in `.env` (the first secret was pasted in chat and should be rotated). Built so far:
 - workspaces, demo calendar, dark week grid, scheduling engine
 - Gemini agent with streaming chat and model fallback
 - propose → confirm bookings, with editable proposal cards
@@ -100,6 +100,22 @@ Run a single test by name with `npm test -w server -- -t "daylight saving"`, or 
   - `requireWorkspace` guards `/api/events`, `/api/chat` and `/api/proposals` (401 without a session) and puts the workspace on `res.locals.workspace`. The client's `setUnauthorizedHandler` sends any 401 back to the welcome screen.
   - Endpoints: `GET /api/session`, `POST /api/session/demo { timeZone }` (always starts a fresh demo) and `POST /api/session/logout`.
   - `SESSION_SECRET` (32+ chars) is required when `NODE_ENV=production`. In development a random one is generated per start, which signs everyone out on restart.
+- **Google sign-in** ([googleAuth.ts](server/src/googleAuth.ts); routes in `index.ts`). Google Cloud project `calendar-ai-515909`:
+  - The consent screen is External in testing mode. The only test user is the owner's Gmail.
+  - The OAuth client is "CALENDAR.ai local dev", with redirect URIs `http://localhost:5173/api/auth/google/callback` and `http://localhost:3001/api/auth/google/callback`. A deployed URL must be added there too.
+  - Scopes: openid, email, profile, `calendar.events`, `calendar.freebusy`. None are restricted.
+  - `GET /api/auth/google?timeZone=…` stores a random `oauthState` in the session and redirects with `access_type=offline` and `prompt=consent`, so a refresh token is always returned.
+  - The callback checks `state`, exchanges the code, checks that `calendar.events` was granted (users can untick it), verifies the ID token for email and name, and stores only `{ refreshToken, email, name }` in the cookie. Access tokens live in the in-memory `OAuth2` client and refresh themselves.
+  - Failures redirect to `/?auth_error=denied|scopes|failed`, which `Welcome` shows.
+  - The redirect URI is built from the request host, so it works through the Vite proxy. Production sets `trust proxy` so the scheme is https.
+  - Use `auth` and `calendar` from `@googleapis/calendar`, not a separate `google-auth-library` install, so the OAuth client type matches.
+- **GoogleCalendarProvider** ([providers/GoogleCalendarProvider.ts](server/src/providers/GoogleCalendarProvider.ts)) works on the primary calendar.
+  - `fromGoogleEvent` drops cancelled and all-day events (no all-day row yet) and meeting rooms.
+  - `findPeople` takes an exact email, or matches names among attendees from the last 60 and next 30 days. There's no contacts scope.
+  - `getBusy` uses `freebusy.query`. Calendars it can't see are left out, meaning their availability is unknown.
+  - Writes use `sendUpdates: "all"`, so **confirming a card emails real invitations** (inserts with no guests use "none").
+  - Errors with 401 or `invalid_grant` become `CalendarAuthError`. The Express error handler then ends the session and returns 401, so the client goes back to the welcome screen.
+  - It's tested against a fake API in `server/test/google.test.ts`.
 - **API inputs are validated with zod** at the route (see the `/api/events` query schema), and errors come back as `{ error }` (`ApiError` in shared).
 - In production Express serves the built client, so there's one process and one origin.
 
