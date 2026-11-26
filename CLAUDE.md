@@ -100,6 +100,14 @@ Run a single test by name with `npm test -w server -- -t "daylight saving"`, or 
 - **API inputs are validated with zod** at the route (see the `/api/events` query schema), and errors come back as `{ error }` (`ApiError` in shared).
 - In production Express serves the built client, so there's one process and one origin.
 
+## Git
+
+- The owner wants a readable commit history. Commit each completed piece of work (a feature, a fix, a phase step) as its own commit once type-checking and tests pass. Don't batch everything into one commit at the end.
+- Use Conventional Commits with a scope, e.g. `feat(server): …`, `feat(client): …`, `fix(agent): …`, `test: …`, `docs: …`. Explain in the body why the change was made, not only what changed.
+- No Claude co-author line in commits.
+- Before committing, check that `.env` is still ignored and that no API key text appears in staged files.
+- There's no remote yet. Pushing (and creating a GitHub repo) needs the owner's go-ahead.
+
 ## Working with the owner
 
 The owner is learning. Explain each concept before writing its code, and build phase by phase. Google Cloud console setup (OAuth client, Calendar API, test users) and the Gemini API key are done by the owner; Claude can't sign in for them.
